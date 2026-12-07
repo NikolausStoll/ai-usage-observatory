@@ -17,6 +17,8 @@ export const PricingImportEntrySchema = z.object({
   outputPerMillion: DecimalStringSchema,
   /** USD per web search call. Omitted values are treated as `"0.00"`. */
   webSearchPricePerCall: DecimalStringSchema.optional(),
+  /** USD per 1M cache-write tokens. Omitted = not separately priced. */
+  cacheWritePerMillion: DecimalStringSchema.optional(),
 });
 
 export const PricingImportFileSchema = z.object({

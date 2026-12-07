@@ -10,6 +10,7 @@ export function DataQualityHints({ event }: DataQualityHintsProps) {
   const inputTokens = event["input_tokens"] as number | null;
   const outputTokens = event["output_tokens"] as number | null;
   const cachedInputTokens = event["cached_input_tokens"] as number | null;
+  const cacheWriteTokens = event["cache_write_tokens"] as number | null;
   const pricingId = event["pricing_id"] as string | null;
   const totalCost = event["total_cost"] as string | null;
   const status = event["status"] as string;
@@ -25,9 +26,31 @@ export function DataQualityHints({ event }: DataQualityHintsProps) {
     hints.push(`Cached input tokens (${cachedInputTokens}) exceeds input tokens (${inputTokens})`);
   }
 
+  if (
+    inputTokens !== null &&
+    cacheWriteTokens !== null &&
+    cacheWriteTokens > inputTokens
+  ) {
+    hints.push(`Cache write tokens (${cacheWriteTokens}) exceeds input tokens (${inputTokens})`);
+  }
+
+  if (
+    inputTokens !== null &&
+    cachedInputTokens !== null &&
+    cacheWriteTokens !== null &&
+    cachedInputTokens + cacheWriteTokens > inputTokens
+  ) {
+    hints.push(
+      `Cached (${cachedInputTokens}) + cache write (${cacheWriteTokens}) exceeds input tokens (${inputTokens})`
+    );
+  }
+
   const webSearchCalls = event["web_search_calls"] as number | null;
   const hasUsage =
-    inputTokens !== null || outputTokens !== null || webSearchCalls !== null;
+    inputTokens !== null ||
+    outputTokens !== null ||
+    webSearchCalls !== null ||
+    cacheWriteTokens !== null;
   if (hasUsage && !pricingId) {
     hints.push("No pricing matched for this event — cost is unavailable");
   }

@@ -187,6 +187,7 @@ All fields use camelCase. Timestamps are ISO 8601 UTC.
 {
   "inputTokens": 1200,
   "cachedInputTokens": 800,
+  "cacheWriteTokens": 1261,
   "outputTokens": 300,
   "reasoningTokens": 120,
   "totalTokens": 1500,
@@ -195,7 +196,9 @@ All fields use camelCase. Timestamps are ISO 8601 UTC.
 }
 ```
 
-All token fields and `webSearchCalls` are nullable. `cachedInputTokens` is a subset of `inputTokens`.
+All token fields and `webSearchCalls` are nullable. `cachedInputTokens` (cache **reads**) and `cacheWriteTokens` (cache **writes**) are subsets of `inputTokens`. They must not be added on top of `inputTokens`.
+
+`cacheWriteTokens` is the count from the provider usage details (OpenAI: `prompt_tokens_details.cache_write_tokens`). GPT-5.6+ bills writes at a higher rate than uncached input (30-minute default 1.25×, 12-hour 2.5×). Map the field on the client; the Observatory does not parse `rawUsage`. Set the matching **cache write / 1M** price on the pricing record (use the 30m or 12h rate you actually request). If that price is omitted, writes stay in the uncached input bucket (legacy models).
 
 `webSearchCalls` is the number of provider web-search tool invocations in this attempt (for example each `web_search_call` item in an OpenAI Responses `output` array). One API request can contain several searches; report the count, not a boolean. Cost is estimated from the matching pricing record's **web search price per call** (OpenAI currently bills $0.01 per search), independently of token prices. Search-result tokens remain part of `inputTokens` / `outputTokens` as reported by the provider.
 
@@ -239,6 +242,7 @@ All token fields and `webSearchCalls` are nullable. `cachedInputTokens` is a sub
   "usage": {
     "inputTokens": 1200,
     "cachedInputTokens": 800,
+    "cacheWriteTokens": 0,
     "outputTokens": 300,
     "reasoningTokens": 120,
     "totalTokens": 1500,

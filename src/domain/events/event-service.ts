@@ -47,7 +47,7 @@ export function ingestEvent(
       reported_model, prompt_id, prompt_version, request_config,
       request_input, request_raw, request_metadata,
       response_output, response_raw, response_metadata,
-      input_tokens, cached_input_tokens, output_tokens, reasoning_tokens, total_tokens,
+      input_tokens, cached_input_tokens, cache_write_tokens, output_tokens, reasoning_tokens, total_tokens,
       web_search_calls,
       raw_usage, http_status, error_type, error_message, error_metadata,
       metadata, metrics
@@ -58,7 +58,7 @@ export function ingestEvent(
       ?, ?, ?, ?,
       ?, ?, ?,
       ?, ?, ?,
-      ?, ?, ?, ?, ?,
+      ?, ?, ?, ?, ?, ?,
       ?,
       ?, ?, ?, ?, ?,
       ?, ?
@@ -103,6 +103,7 @@ export function ingestEvent(
       : null,
     event.usage?.inputTokens ?? null,
     event.usage?.cachedInputTokens ?? null,
+    event.usage?.cacheWriteTokens ?? null,
     event.usage?.outputTokens ?? null,
     event.usage?.reasoningTokens ?? null,
     event.usage?.totalTokens ?? null,
@@ -131,7 +132,8 @@ export function ingestEvent(
     event.usage?.inputTokens ?? null,
     event.usage?.cachedInputTokens ?? null,
     event.usage?.outputTokens ?? null,
-    event.usage?.webSearchCalls ?? null
+    event.usage?.webSearchCalls ?? null,
+    event.usage?.cacheWriteTokens ?? null
   );
 
   return { eventId: event.eventId, received: true, duplicate: false };
@@ -349,7 +351,7 @@ export function listEvents(
            e.status, e.environment, e.feature, e.operation,
            e.subject_id, e.subject_label,
            e.provider, e.requested_model, e.reported_model,
-           e.input_tokens, e.cached_input_tokens, e.output_tokens,
+           e.input_tokens, e.cached_input_tokens, e.cache_write_tokens, e.output_tokens,
            e.web_search_calls, e.total_cost, e.pricing_id,
            e.timestamp, e.duration_ms,
            COALESCE(ac.artifact_count, 0) AS artifact_count,
@@ -378,6 +380,7 @@ export function listEvents(
       reportedModel: r["reported_model"] as string | null,
       inputTokens: r["input_tokens"] as number | null,
       cachedInputTokens: r["cached_input_tokens"] as number | null,
+      cacheWriteTokens: r["cache_write_tokens"] as number | null,
       outputTokens: r["output_tokens"] as number | null,
       webSearchCalls: r["web_search_calls"] as number | null,
       totalCost: r["total_cost"] as string | null,

@@ -34,6 +34,7 @@ interface ExistingPricingRow {
   cached_input_price_per_million: string;
   output_price_per_million: string;
   web_search_price_per_call: string;
+  cache_write_price_per_million: string | null;
   valid_from: string;
   valid_until: string | null;
 }
@@ -49,7 +50,7 @@ export function previewImport(
       .prepare(
         `SELECT id, input_price_per_million, cached_input_price_per_million,
                 output_price_per_million, web_search_price_per_call,
-                valid_from, valid_until
+                cache_write_price_per_million, valid_from, valid_until
          FROM pricing
          WHERE provider = ? AND model = ?`
       )
@@ -128,6 +129,7 @@ function createImportedPricing(
     cachedInputPricePerMillion: entry.cachedInputPerMillion,
     outputPricePerMillion: entry.outputPerMillion,
     webSearchPricePerCall: entry.webSearchPricePerCall ?? "0",
+    cacheWritePricePerMillion: entry.cacheWritePerMillion ?? null,
     validFrom: entry.validFrom,
     validUntil: entry.validUntil ?? null,
     source: importFile.source,
@@ -155,6 +157,7 @@ function applySupersede(
       cachedInputPricePerMillion: item.entry.cachedInputPerMillion,
       outputPricePerMillion: item.entry.outputPerMillion,
       webSearchPricePerCall: item.entry.webSearchPricePerCall ?? "0",
+      cacheWritePricePerMillion: item.entry.cacheWritePerMillion ?? null,
       source: importFile.source,
     });
     return;
@@ -261,8 +264,17 @@ function samePrices(entry: PricingImportEntry, row: ExistingPricingRow): boolean
     new Decimal(entry.inputPerMillion).eq(row.input_price_per_million) &&
     new Decimal(entry.cachedInputPerMillion).eq(row.cached_input_price_per_million) &&
     new Decimal(entry.outputPerMillion).eq(row.output_price_per_million) &&
-    new Decimal(webSearch).eq(row.web_search_price_per_call ?? "0")
+    new Decimal(webSearch).eq(row.web_search_price_per_call ?? "0") &&
+    sameOptionalDecimal(entry.cacheWritePerMillion, row.cache_write_price_per_million)
   );
+}
+
+function sameOptionalDecimal(a: string | undefined, b: string | null | undefined): boolean {
+  const left = a == null || a === "" ? null : a;
+  const right = b == null || b === "" ? null : b;
+  if (left == null && right == null) return true;
+  if (left == null || right == null) return false;
+  return new Decimal(left).eq(right);
 }
 
 function instant(iso: string): number {

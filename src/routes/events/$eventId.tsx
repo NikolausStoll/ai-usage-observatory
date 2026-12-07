@@ -250,12 +250,14 @@ function EventDetailPage() {
       <UsageAndCost
         inputTokens={e["input_tokens"] as number | null}
         cachedInputTokens={e["cached_input_tokens"] as number | null}
+        cacheWriteTokens={e["cache_write_tokens"] as number | null}
         outputTokens={e["output_tokens"] as number | null}
         reasoningTokens={e["reasoning_tokens"] as number | null}
         totalTokens={totalTokens}
         webSearchCalls={webSearchCalls}
         inputCost={e["input_cost"] as string | null}
         cachedInputCost={e["cached_input_cost"] as string | null}
+        cacheWriteCost={e["cache_write_cost"] as string | null}
         outputCost={e["output_cost"] as string | null}
         webSearchCost={e["web_search_cost"] as string | null}
         totalCost={totalCost}

@@ -27,6 +27,8 @@ const usageSchema = z
   .object({
     inputTokens: z.number().int().nonnegative().nullable().optional(),
     cachedInputTokens: z.number().int().nonnegative().nullable().optional(),
+    /** Subset of inputTokens written to the prompt cache (e.g. OpenAI cache_write_tokens). */
+    cacheWriteTokens: z.number().int().nonnegative().nullable().optional(),
     outputTokens: z.number().int().nonnegative().nullable().optional(),
     reasoningTokens: z.number().int().nonnegative().nullable().optional(),
     totalTokens: z.number().int().nonnegative().nullable().optional(),

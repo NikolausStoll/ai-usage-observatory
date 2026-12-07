@@ -3,6 +3,7 @@ import { formatCostCents, formatCostPrecise } from "../lib/format-cost.js";
 interface CostBreakdownProps {
   inputCost: string | null;
   cachedInputCost: string | null;
+  cacheWriteCost?: string | null;
   outputCost: string | null;
   webSearchCost?: string | null;
   totalCost: string | null;
@@ -17,6 +18,7 @@ interface CostBreakdownProps {
 export function CostBreakdown({
   inputCost,
   cachedInputCost,
+  cacheWriteCost,
   outputCost,
   webSearchCost,
   totalCost,
@@ -64,6 +66,12 @@ export function CostBreakdown({
               </td>
             </tr>
             <tr>
+              <td>Cache write cost</td>
+              <td className="mono num" title={formatCostPrecise(cacheWriteCost ?? null)}>
+                {formatCostCents(cacheWriteCost ?? null)}
+              </td>
+            </tr>
+            <tr>
               <td>Output cost</td>
               <td className="mono num" title={formatCostPrecise(outputCost)}>
                 {formatCostCents(outputCost)}
@@ -94,6 +102,7 @@ export function CostBreakdown({
   const items: Array<{ label: string; value: string | null; emphasize?: boolean }> = [
     { label: "Input", value: inputCost },
     { label: "Cached", value: cachedInputCost },
+    { label: "Cache write", value: cacheWriteCost ?? null },
     { label: "Output", value: outputCost },
     { label: "Web search", value: webSearchCost ?? null },
     { label: "Total", value: totalCost, emphasize: true },

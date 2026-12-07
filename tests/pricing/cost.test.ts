@@ -222,6 +222,50 @@ describe("cost calculation", () => {
     expect(row["total_cost"]).toBe("1.0200000000");
   });
 
+  it("bills cache writes at the write price and excludes them from uncached input", () => {
+    createPricing(db, {
+      provider: "openai",
+      model: "gpt-5.6-luna",
+      inputPricePerMillion: "0.20",
+      cachedInputPricePerMillion: "0.02",
+      outputPricePerMillion: "1.20",
+      cacheWritePricePerMillion: "0.25",
+      validFrom: "2026-01-01T00:00:00.000Z",
+    });
+    const event = makeEvent({
+      requestedModel: "gpt-5.6-luna",
+      usage: {
+        inputTokens: 1264,
+        cachedInputTokens: 0,
+        cacheWriteTokens: 1261,
+        outputTokens: 0,
+      },
+    });
+    ingestEvent(db, event as any, "test-app");
+    const row = getEventRow(event.eventId);
+    expect(row["cache_write_tokens"]).toBe(1261);
+    // uncached = 3 * 0.20 / 1M; write = 1261 * 0.25 / 1M
+    expect(row["input_cost"]).toBe("0.0000006000");
+    expect(row["cache_write_cost"]).toBe("0.0003152500");
+    expect(row["total_cost"]).toBe("0.0003158500");
+  });
+
+  it("keeps cache writes in uncached input when write price is unset", () => {
+    const event = makeEvent({
+      usage: {
+        inputTokens: 1_000_000,
+        cachedInputTokens: 0,
+        cacheWriteTokens: 1_000_000,
+        outputTokens: 0,
+      },
+    });
+    ingestEvent(db, event as any, "test-app");
+    const row = getEventRow(event.eventId);
+    expect(row["cache_write_tokens"]).toBe(1_000_000);
+    expect(row["cache_write_cost"]).toBeNull();
+    expect(row["input_cost"]).toBe("30.0000000000");
+  });
+
   it("cached input exceeding total input does not produce negative uncached cost", () => {
     // cachedInputTokens > inputTokens - uncached should be max(0, ...)
     const event = makeEvent({

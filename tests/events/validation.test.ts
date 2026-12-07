@@ -122,6 +122,24 @@ describe("event payload validation", () => {
       ).toBe(false);
     });
 
+    it("rejects negative cacheWriteTokens", () => {
+      expect(
+        IngestEventSchema.safeParse({
+          ...validEvent,
+          usage: { ...validEvent.usage, cacheWriteTokens: -1 },
+        }).success
+      ).toBe(false);
+    });
+
+    it("accepts cacheWriteTokens count", () => {
+      expect(
+        IngestEventSchema.safeParse({
+          ...validEvent,
+          usage: { ...validEvent.usage, cacheWriteTokens: 1261 },
+        }).success
+      ).toBe(true);
+    });
+
     it("accepts webSearchCalls count", () => {
       expect(
         IngestEventSchema.safeParse({

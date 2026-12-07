@@ -32,6 +32,7 @@ describe("parseImportFile", () => {
     expect(result.prices[0]?.model).toBe("gpt-6-luna");
     expect(result.prices[0]?.validUntil).toBeUndefined();
     expect(result.prices[0]?.webSearchPricePerCall).toBe("0.01");
+    expect(result.prices[0]?.cacheWritePerMillion).toBe("0.125");
   });
 
   test("treats omitted webSearchPricePerCall as optional", () => {

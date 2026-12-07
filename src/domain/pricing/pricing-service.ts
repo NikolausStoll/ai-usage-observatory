@@ -11,9 +11,14 @@ Decimal.set({ precision: 20, toExpNeg: -20, toExpPos: 20 });
 export interface CostComponents {
   inputCost: string;
   cachedInputCost: string;
+  cacheWriteCost: string | null;
   outputCost: string;
   webSearchCost: string;
   totalCost: string;
+}
+
+function cacheWritePriceConfigured(pricing: PricingRecord): boolean {
+  return pricing.cacheWritePricePerMillion != null && pricing.cacheWritePricePerMillion !== "";
 }
 
 export function calculateCost(
@@ -21,16 +26,21 @@ export function calculateCost(
   cachedInputTokens: number | null | undefined,
   outputTokens: number | null | undefined,
   pricing: PricingRecord,
-  webSearchCalls?: number | null
+  webSearchCalls?: number | null,
+  cacheWriteTokens?: number | null
 ): CostComponents {
   const inputForPricing = new Decimal(inputTokens ?? 0);
   const cachedForPricing = new Decimal(cachedInputTokens ?? 0);
+  const writeForPricing = new Decimal(cacheWriteTokens ?? 0);
   const outputForPricing = new Decimal(outputTokens ?? 0);
   const webSearchForPricing = new Decimal(webSearchCalls ?? 0);
 
   const M = new Decimal(1_000_000);
+  const writePriced = cacheWritePriceConfigured(pricing);
 
-  const uncachedForPricing = Decimal.max(inputForPricing.minus(cachedForPricing), 0);
+  const uncachedForPricing = writePriced
+    ? Decimal.max(inputForPricing.minus(cachedForPricing).minus(writeForPricing), 0)
+    : Decimal.max(inputForPricing.minus(cachedForPricing), 0);
 
   const inputCost = uncachedForPricing
     .times(new Decimal(pricing.inputPricePerMillion))
@@ -40,6 +50,13 @@ export function calculateCost(
     .times(new Decimal(pricing.cachedInputPricePerMillion))
     .dividedBy(M);
 
+  const cacheWriteCost = writePriced
+    ? writeForPricing
+        .times(new Decimal(pricing.cacheWritePricePerMillion!))
+        .dividedBy(M)
+        .toFixed(10)
+    : null;
+
   const outputCost = outputForPricing
     .times(new Decimal(pricing.outputPricePerMillion))
     .dividedBy(M);
@@ -48,11 +65,16 @@ export function calculateCost(
     new Decimal(pricing.webSearchPricePerCall ?? "0")
   );
 
-  const totalCost = inputCost.plus(cachedInputCost).plus(outputCost).plus(webSearchCost);
+  const totalCost = inputCost
+    .plus(cachedInputCost)
+    .plus(cacheWriteCost ? new Decimal(cacheWriteCost) : 0)
+    .plus(outputCost)
+    .plus(webSearchCost);
 
   return {
     inputCost: inputCost.toFixed(10),
     cachedInputCost: cachedInputCost.toFixed(10),
+    cacheWriteCost,
     outputCost: outputCost.toFixed(10),
     webSearchCost: webSearchCost.toFixed(10),
     totalCost: totalCost.toFixed(10),
@@ -156,13 +178,14 @@ export function createPricing(
       INSERT INTO pricing (
         id, provider, model,
         input_price_per_million, cached_input_price_per_million, output_price_per_million,
-        web_search_price_per_call,
+        web_search_price_per_call, cache_write_price_per_million,
         valid_from, valid_until, source, created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `).run(
       id, data.provider, data.model,
       data.inputPricePerMillion, data.cachedInputPricePerMillion, data.outputPricePerMillion,
       data.webSearchPricePerCall ?? "0",
+      data.cacheWritePricePerMillion ?? null,
       data.validFrom, validUntil, data.source ?? null, now, now
     );
 
@@ -189,6 +212,10 @@ export function updatePricing(
     cachedInputPricePerMillion: data.cachedInputPricePerMillion ?? existing.cachedInputPricePerMillion,
     outputPricePerMillion: data.outputPricePerMillion ?? existing.outputPricePerMillion,
     webSearchPricePerCall: data.webSearchPricePerCall ?? existing.webSearchPricePerCall,
+    cacheWritePricePerMillion:
+      data.cacheWritePricePerMillion !== undefined
+        ? data.cacheWritePricePerMillion
+        : existing.cacheWritePricePerMillion,
     validFrom: data.validFrom ?? existing.validFrom,
     validUntil: data.validUntil !== undefined ? (data.validUntil ?? null) : existing.validUntil,
     source: data.source ?? existing.source,
@@ -208,13 +235,13 @@ export function updatePricing(
       UPDATE pricing SET
         provider = ?, model = ?,
         input_price_per_million = ?, cached_input_price_per_million = ?, output_price_per_million = ?,
-        web_search_price_per_call = ?,
+        web_search_price_per_call = ?, cache_write_price_per_million = ?,
         valid_from = ?, valid_until = ?, source = ?, updated_at = ?
       WHERE id = ?
     `).run(
       merged.provider, merged.model,
       merged.inputPricePerMillion, merged.cachedInputPricePerMillion, merged.outputPricePerMillion,
-      merged.webSearchPricePerCall,
+      merged.webSearchPricePerCall, merged.cacheWritePricePerMillion,
       merged.validFrom, merged.validUntil, merged.source, now,
       id
     );
@@ -283,7 +310,7 @@ export function recalculateAffectedEvents(
 
   if (pricing.validUntil === null) {
     query = `
-      SELECT event_id, input_tokens, cached_input_tokens, output_tokens,
+      SELECT event_id, input_tokens, cached_input_tokens, cache_write_tokens, output_tokens,
              web_search_calls, requested_model, reported_model
       FROM events
       WHERE provider = ?
@@ -293,7 +320,7 @@ export function recalculateAffectedEvents(
     params = [pricing.provider, pricing.model, pricing.validFrom];
   } else {
     query = `
-      SELECT event_id, input_tokens, cached_input_tokens, output_tokens,
+      SELECT event_id, input_tokens, cached_input_tokens, cache_write_tokens, output_tokens,
              web_search_calls, requested_model, reported_model
       FROM events
       WHERE provider = ?
@@ -308,6 +335,7 @@ export function recalculateAffectedEvents(
     event_id: string;
     input_tokens: number | null;
     cached_input_tokens: number | null;
+    cache_write_tokens: number | null;
     output_tokens: number | null;
     web_search_calls: number | null;
     requested_model: string;
@@ -316,8 +344,8 @@ export function recalculateAffectedEvents(
 
   const updateStmt = db.prepare(`
     UPDATE events SET
-      input_cost = ?, cached_input_cost = ?, output_cost = ?, web_search_cost = ?,
-      total_cost = ?, pricing_id = ?
+      input_cost = ?, cached_input_cost = ?, cache_write_cost = ?, output_cost = ?,
+      web_search_cost = ?, total_cost = ?, pricing_id = ?
     WHERE event_id = ?
   `);
 
@@ -328,11 +356,13 @@ export function recalculateAffectedEvents(
         event.cached_input_tokens,
         event.output_tokens,
         pricing,
-        event.web_search_calls
+        event.web_search_calls,
+        event.cache_write_tokens
       );
       updateStmt.run(
         costs.inputCost,
         costs.cachedInputCost,
+        costs.cacheWriteCost,
         costs.outputCost,
         costs.webSearchCost,
         costs.totalCost,
@@ -358,7 +388,8 @@ export function applyPricingToEvent(
   inputTokens: number | null,
   cachedInputTokens: number | null,
   outputTokens: number | null,
-  webSearchCalls: number | null = null
+  webSearchCalls: number | null = null,
+  cacheWriteTokens: number | null = null
 ): void {
   const pricingModel = reportedModel ?? requestedModel;
   const pricing = resolvePricing(db, provider, pricingModel, timestamp);
@@ -369,17 +400,19 @@ export function applyPricingToEvent(
     cachedInputTokens,
     outputTokens,
     pricing,
-    webSearchCalls
+    webSearchCalls,
+    cacheWriteTokens
   );
 
   db.prepare(`
     UPDATE events SET
-      input_cost = ?, cached_input_cost = ?, output_cost = ?, web_search_cost = ?,
-      total_cost = ?, pricing_id = ?
+      input_cost = ?, cached_input_cost = ?, cache_write_cost = ?, output_cost = ?,
+      web_search_cost = ?, total_cost = ?, pricing_id = ?
     WHERE event_id = ?
   `).run(
     costs.inputCost,
     costs.cachedInputCost,
+    costs.cacheWriteCost,
     costs.outputCost,
     costs.webSearchCost,
     costs.totalCost,
@@ -399,6 +432,7 @@ function rowToPricingRecord(row: Record<string, unknown>): PricingRecord {
     cachedInputPricePerMillion: row["cached_input_price_per_million"] as string,
     outputPricePerMillion: row["output_price_per_million"] as string,
     webSearchPricePerCall: (row["web_search_price_per_call"] as string | null) ?? "0",
+    cacheWritePricePerMillion: (row["cache_write_price_per_million"] as string | null) ?? null,
     validFrom: row["valid_from"] as string,
     validUntil: row["valid_until"] as string | null,
     source: row["source"] as string | null,

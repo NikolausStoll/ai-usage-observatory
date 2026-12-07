@@ -19,6 +19,7 @@ export interface EventListCardData {
   environment?: string | null;
   inputTokens?: number | null;
   cachedInputTokens?: number | null;
+  cacheWriteTokens?: number | null;
   outputTokens?: number | null;
   webSearchCalls?: number | null;
   totalCost: string | null;
@@ -117,13 +118,19 @@ export function EventListCard({ event }: { event: EventListCardData }) {
         {hasTokens || (searchCalls != null && searchCalls > 0) ? (
           <div
             className="event-card__tokens num"
-            title="Input · Cached · Output · Web searches"
+            title="Input · Cached · Cache write · Output · Web searches"
           >
             {hasTokens ? (
               <>
                 <span>{fmtTok(event.inputTokens)} in</span>
                 <span className="event-card__sep">·</span>
                 <span>{fmtTok(event.cachedInputTokens)} cached</span>
+                {event.cacheWriteTokens != null && event.cacheWriteTokens > 0 ? (
+                  <>
+                    <span className="event-card__sep">·</span>
+                    <span>{fmtTok(event.cacheWriteTokens)} write</span>
+                  </>
+                ) : null}
                 <span className="event-card__sep">·</span>
                 <span>{fmtTok(event.outputTokens)} out</span>
               </>

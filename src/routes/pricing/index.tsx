@@ -43,6 +43,7 @@ interface PricingFormState {
   cachedInputPricePerMillion: string;
   outputPricePerMillion: string;
   webSearchPricePerCall: string;
+  cacheWritePricePerMillion: string;
   validFrom: string;
   validUntil: string;
   source: string;
@@ -55,12 +56,13 @@ const emptyForm = (): PricingFormState => ({
   cachedInputPricePerMillion: "",
   outputPricePerMillion: "",
   webSearchPricePerCall: "",
+  cacheWritePricePerMillion: "",
   validFrom: "",
   validUntil: "",
   source: "",
 });
 
-function PriceCell({ value }: { value: string }) {
+function PriceCell({ value }: { value: string | null | undefined }) {
   return (
     <span className="mono num" title={formatPricePrecise(value)}>
       {formatPriceUsd(value)}
@@ -120,6 +122,10 @@ function PricingCard({
         <div>
           <span className="pricing-card__label">Web search / call</span>
           <PriceCell value={record.webSearchPricePerCall} />
+        </div>
+        <div>
+          <span className="pricing-card__label">Cache write / 1M</span>
+          <PriceCell value={record.cacheWritePricePerMillion} />
         </div>
       </div>
       <div className="pricing-card__validity text-sm">
@@ -186,6 +192,7 @@ function PricingPage() {
       cachedInputPricePerMillion: record.cachedInputPricePerMillion,
       outputPricePerMillion: record.outputPricePerMillion,
       webSearchPricePerCall: record.webSearchPricePerCall,
+      cacheWritePricePerMillion: record.cacheWritePricePerMillion ?? "",
       validFrom: isoToDatetimeLocal(record.validFrom),
       validUntil: record.validUntil ? isoToDatetimeLocal(record.validUntil) : "",
       source: record.source ?? "",
@@ -203,6 +210,7 @@ function PricingPage() {
       cachedInputPricePerMillion: record.cachedInputPricePerMillion,
       outputPricePerMillion: record.outputPricePerMillion,
       webSearchPricePerCall: record.webSearchPricePerCall,
+      cacheWritePricePerMillion: record.cacheWritePricePerMillion ?? "",
       source: record.source ?? "",
     });
   }
@@ -219,6 +227,7 @@ function PricingPage() {
       cachedInputPricePerMillion: form.cachedInputPricePerMillion.trim(),
       outputPricePerMillion: form.outputPricePerMillion.trim(),
       webSearchPricePerCall: form.webSearchPricePerCall.trim() || "0",
+      cacheWritePricePerMillion: form.cacheWritePricePerMillion.trim() || null,
       validFrom: datetimeLocalToIso(form.validFrom) ?? "",
       validUntil: form.validUntil ? datetimeLocalToIso(form.validUntil) : undefined,
       source: form.source.trim() || undefined,
@@ -399,6 +408,10 @@ function PricingPage() {
                 <input value={form.webSearchPricePerCall} onChange={(e) => setField("webSearchPricePerCall", e.target.value)} placeholder="e.g. 0.01" className="mono" />
               </div>
               <div className="field-row">
+                <label>Cache write / 1M tokens (USD, optional)</label>
+                <input value={form.cacheWritePricePerMillion} onChange={(e) => setField("cacheWritePricePerMillion", e.target.value)} placeholder="e.g. 0.25 for 30m GPT-5.6" className="mono" />
+              </div>
+              <div className="field-row">
                 <label>Source / reference (optional)</label>
                 <input value={form.source} onChange={(e) => setField("source", e.target.value)} placeholder="e.g. https://openai.com/pricing" />
               </div>
@@ -442,6 +455,7 @@ function PricingPage() {
                         <th className="num-col">Cached / 1M</th>
                         <th className="num-col">Output / 1M</th>
                         <th className="num-col">Search / call</th>
+                        <th className="num-col">Write / 1M</th>
                         <th>Valid from</th>
                         <th>Valid until</th>
                         <th></th>
@@ -455,6 +469,7 @@ function PricingPage() {
                           <td className="num-col"><PriceCell value={p.cachedInputPricePerMillion} /></td>
                           <td className="num-col"><PriceCell value={p.outputPricePerMillion} /></td>
                           <td className="num-col"><PriceCell value={p.webSearchPricePerCall} /></td>
+                          <td className="num-col"><PriceCell value={p.cacheWritePricePerMillion} /></td>
                           <td className="text-sm">{formatDateDe(p.validFrom)}</td>
                           <td><ValidityUntil until={p.validUntil} /></td>
                           <td>
@@ -583,6 +598,7 @@ function PricingPage() {
                     <th className="num-col">Cached/M</th>
                     <th className="num-col">Output/M</th>
                     <th className="num-col">Search/call</th>
+                    <th className="num-col">Write/M</th>
                     <th>Status</th>
                   </tr>
                 </thead>
@@ -596,6 +612,7 @@ function PricingPage() {
                       <td className="num-col"><PriceCell value={e.entry.cachedInputPerMillion} /></td>
                       <td className="num-col"><PriceCell value={e.entry.outputPerMillion} /></td>
                       <td className="num-col"><PriceCell value={e.entry.webSearchPricePerCall ?? "0"} /></td>
+                      <td className="num-col"><PriceCell value={e.entry.cacheWritePerMillion} /></td>
                       <td>
                         {e.status === "new" && <Badge variant="success">New</Badge>}
                         {e.status === "unchanged" && <Badge variant="neutral">Unchanged</Badge>}
@@ -642,6 +659,10 @@ function PricingPage() {
                     <div>
                       <span className="pricing-card__label">Web search / call</span>
                       <PriceCell value={e.entry.webSearchPricePerCall ?? "0"} />
+                    </div>
+                    <div>
+                      <span className="pricing-card__label">Cache write / 1M</span>
+                      <PriceCell value={e.entry.cacheWritePerMillion} />
                     </div>
                   </div>
                   <div className="pricing-card__validity text-sm">

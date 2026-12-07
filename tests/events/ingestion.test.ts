@@ -95,6 +95,19 @@ describe("event ingestion", () => {
     expect(row["reasoning_tokens"]).toBe(120);
     expect(row["total_tokens"]).toBe(1500);
     expect(row["web_search_calls"]).toBeNull();
+    expect(row["cache_write_tokens"]).toBeNull();
+  });
+
+  it("stores cacheWriteTokens", () => {
+    ingestEvent(
+      db,
+      { ...validEvent, usage: { ...validEvent.usage, cacheWriteTokens: 1261 } },
+      "test-app"
+    );
+    const row = db
+      .prepare("SELECT cache_write_tokens FROM events WHERE event_id = ?")
+      .get(validEvent.eventId) as { cache_write_tokens: number | null };
+    expect(row.cache_write_tokens).toBe(1261);
   });
 
   it("stores webSearchCalls", () => {

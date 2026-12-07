@@ -2,6 +2,8 @@
 export interface ObservatoryUsage {
   inputTokens?: number | null;
   cachedInputTokens?: number | null;
+  /** Subset of inputTokens written to the prompt cache (`cache_write_tokens`). */
+  cacheWriteTokens?: number | null;
   outputTokens?: number | null;
   reasoningTokens?: number | null;
   totalTokens?: number | null;

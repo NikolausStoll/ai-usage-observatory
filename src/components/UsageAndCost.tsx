@@ -3,12 +3,14 @@ import { formatCostCents, formatCostPrecise } from "../lib/format-cost.js";
 interface UsageAndCostProps {
   inputTokens: number | null;
   cachedInputTokens: number | null;
+  cacheWriteTokens: number | null;
   outputTokens: number | null;
   reasoningTokens: number | null;
   totalTokens: number | null;
   webSearchCalls: number | null;
   inputCost: string | null;
   cachedInputCost: string | null;
+  cacheWriteCost: string | null;
   outputCost: string | null;
   webSearchCost: string | null;
   totalCost: string | null;
@@ -31,12 +33,14 @@ type Row = {
 export function UsageAndCost({
   inputTokens,
   cachedInputTokens,
+  cacheWriteTokens,
   outputTokens,
   reasoningTokens,
   totalTokens,
   webSearchCalls,
   inputCost,
   cachedInputCost,
+  cacheWriteCost,
   outputCost,
   webSearchCost,
   totalCost,
@@ -44,6 +48,7 @@ export function UsageAndCost({
   const rows: Row[] = [
     { label: "Input", amount: inputTokens, cost: inputCost },
     { label: "Cached", amount: cachedInputTokens, cost: cachedInputCost },
+    { label: "Cache write", amount: cacheWriteTokens, cost: cacheWriteCost },
     { label: "Output", amount: outputTokens, cost: outputCost },
     { label: "Reasoning", amount: reasoningTokens, cost: null, costDash: true },
     {

@@ -10,6 +10,11 @@ export const CreatePricingSchema = z.object({
   outputPricePerMillion: decimalPrice,
   /** USD per web search call. Omit or `"0"` when the model does not bill searches. */
   webSearchPricePerCall: decimalPrice.optional(),
+  /**
+   * USD per 1M prompt-cache write tokens (GPT-5.6+ 30m default is 1.25× input).
+   * Omit to keep writes in the uncached input bucket (legacy models).
+   */
+  cacheWritePricePerMillion: decimalPrice.nullable().optional(),
   validFrom: z.string().datetime({ message: "validFrom must be ISO8601 UTC" }),
   validUntil: z.string().datetime({ message: "validUntil must be ISO8601 UTC" }).nullable().optional(),
   source: z.string().optional(),
@@ -31,6 +36,7 @@ export interface PricingRecord {
   cachedInputPricePerMillion: string;
   outputPricePerMillion: string;
   webSearchPricePerCall: string;
+  cacheWritePricePerMillion: string | null;
   validFrom: string;
   validUntil: string | null;
   source: string | null;
