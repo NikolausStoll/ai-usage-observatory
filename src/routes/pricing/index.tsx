@@ -12,7 +12,9 @@ import type { PricingRecord } from "../../domain/pricing/pricing-schema.js";
 import type { MissingPricingModel } from "../../domain/pricing/pricing-service.js";
 import type { ImportPreview } from "../../domain/pricing/import-service.js";
 import { parseImportFile } from "../../domain/pricing/import-schema.js";
+import { pricingImportSampleJson } from "../../domain/pricing/import-sample.js";
 import { formatPricePrecise, formatPriceUsd } from "../../lib/format-cost.js";
+import { datetimeLocalToIso, isoToDatetimeLocal } from "../../lib/datetime-local.js";
 import { formatDateDe } from "../../lib/format-date.js";
 import { PageHeader } from "../../components/ui/PageHeader.js";
 import { EmptyState } from "../../components/ui/EmptyState.js";
@@ -55,12 +57,6 @@ const emptyForm = (): PricingFormState => ({
   validUntil: "",
   source: "",
 });
-
-function toIso(s: string): string | undefined {
-  if (!s) return undefined;
-  if (s.includes("T")) return s.endsWith("Z") ? s : s + "Z";
-  return s + "T00:00:00.000Z";
-}
 
 function PriceCell({ value }: { value: string }) {
   return (
@@ -150,6 +146,7 @@ function PricingPage() {
   const [importSuccess, setImportSuccess] = useState<string | null>(null);
   const [showPasteArea, setShowPasteArea] = useState(false);
   const [pasteText, setPasteText] = useState("");
+  const [sampleCopied, setSampleCopied] = useState(false);
 
   const grouped = useMemo(() => {
     const map = new Map<string, PricingRecord[]>();
@@ -182,8 +179,8 @@ function PricingPage() {
       inputPricePerMillion: record.inputPricePerMillion,
       cachedInputPricePerMillion: record.cachedInputPricePerMillion,
       outputPricePerMillion: record.outputPricePerMillion,
-      validFrom: record.validFrom.slice(0, 16),
-      validUntil: record.validUntil ? record.validUntil.slice(0, 16) : "",
+      validFrom: isoToDatetimeLocal(record.validFrom),
+      validUntil: record.validUntil ? isoToDatetimeLocal(record.validUntil) : "",
       source: record.source ?? "",
     });
     setShowForm(true);
@@ -213,8 +210,8 @@ function PricingPage() {
       inputPricePerMillion: form.inputPricePerMillion.trim(),
       cachedInputPricePerMillion: form.cachedInputPricePerMillion.trim(),
       outputPricePerMillion: form.outputPricePerMillion.trim(),
-      validFrom: toIso(form.validFrom) ?? "",
-      validUntil: form.validUntil ? toIso(form.validUntil) : undefined,
+      validFrom: datetimeLocalToIso(form.validFrom) ?? "",
+      validUntil: form.validUntil ? datetimeLocalToIso(form.validUntil) : undefined,
       source: form.source.trim() || undefined,
     };
 
@@ -264,6 +261,25 @@ function PricingPage() {
     const text = await file.text();
     e.target.value = "";
     await processImportText(text);
+  }
+
+  async function copySample() {
+    try {
+      await navigator.clipboard.writeText(pricingImportSampleJson);
+    } catch {
+      setPasteText(pricingImportSampleJson);
+      setShowPasteArea(true);
+      return;
+    }
+    setSampleCopied(true);
+    window.setTimeout(() => setSampleCopied(false), 1500);
+  }
+
+  function useSampleInPaste() {
+    setPasteText(pricingImportSampleJson);
+    setShowPasteArea(true);
+    setImportError(null);
+    setImportSuccess(null);
   }
 
   async function handlePasteSubmit() {
@@ -478,6 +494,20 @@ function PricingPage() {
                 {showPasteArea ? "Cancel paste" : "Paste JSON"}
               </button>
             </div>
+            <div className="import-sample stack">
+              <p className="import-section__hint text-muted text-sm">
+                Sample for gpt-6-luna. Edit the prices and dates, then preview.
+              </p>
+              <pre className="mono import-sample__json">{pricingImportSampleJson}</pre>
+              <div className="cluster">
+                <button type="button" className="btn btn-sm" onClick={() => void copySample()}>
+                  {sampleCopied ? "Copied" : "Copy sample"}
+                </button>
+                <button type="button" className="btn btn-sm" onClick={useSampleInPaste}>
+                  Use in paste
+                </button>
+              </div>
+            </div>
             {showPasteArea && (
               <div className="import-paste-panel stack">
                 <textarea
@@ -513,6 +543,9 @@ function PricingPage() {
             <div className="cluster text-sm" style={{ marginBottom: "var(--space-3)" }}>
               <span className="text-success">✓ {importPreview.totalNew} new</span>
               <span className="text-muted">= {importPreview.totalUnchanged} unchanged</span>
+              {importPreview.totalSupersede > 0 && (
+                <span className="text-warn">↻ {importPreview.totalSupersede} update{importPreview.totalSupersede !== 1 ? "s" : ""}</span>
+              )}
               {importPreview.totalConflicts > 0 && (
                 <span className="text-error">
                   ✗ {importPreview.totalConflicts} conflict{importPreview.totalConflicts !== 1 ? "s" : ""}
@@ -549,6 +582,9 @@ function PricingPage() {
                       <td>
                         {e.status === "new" && <Badge variant="success">New</Badge>}
                         {e.status === "unchanged" && <Badge variant="neutral">Unchanged</Badge>}
+                        {e.status === "supersede" && (
+                          <Badge variant="warning" title="Closes the current open price at this start date">Update</Badge>
+                        )}
                         {e.status === "conflict" && (
                           <Badge variant="danger" title={e.conflictReason}>Conflict</Badge>
                         )}
@@ -570,6 +606,7 @@ function PricingPage() {
                     <span className="pricing-card__model mono">{e.entry.model}</span>
                     {e.status === "new" && <Badge variant="success">New</Badge>}
                     {e.status === "unchanged" && <Badge variant="neutral">Unchanged</Badge>}
+                    {e.status === "supersede" && <Badge variant="warning">Update</Badge>}
                     {e.status === "conflict" && <Badge variant="danger">Conflict</Badge>}
                   </div>
                   <div className="pricing-card__prices">
@@ -598,10 +635,10 @@ function PricingPage() {
               <button
                 type="button"
                 className="btn btn-primary"
-                disabled={importLoading || importPreview.totalNew === 0 || importPreview.totalConflicts > 0}
+                disabled={importLoading || importPreview.totalNew + importPreview.totalSupersede === 0 || importPreview.totalConflicts > 0}
                 onClick={handleImportConfirm}
               >
-                {importLoading ? "Importing…" : `Import ${importPreview.totalNew} record${importPreview.totalNew !== 1 ? "s" : ""}`}
+                {importLoading ? "Importing…" : `Import ${importPreview.totalNew + importPreview.totalSupersede} record${importPreview.totalNew + importPreview.totalSupersede !== 1 ? "s" : ""}`}
               </button>
               <button type="button" className="btn" onClick={handleImportCancel}>Cancel</button>
             </div>

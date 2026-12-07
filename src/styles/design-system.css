@@ -2522,6 +2522,23 @@ tr.clickable-row:hover td {
   justify-content: flex-start;
 }
 
+.import-sample {
+  margin-top: var(--space-4);
+  max-width: 40rem;
+}
+
+.import-sample__json {
+  margin: 0;
+  padding: var(--space-3);
+  overflow: auto;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+  line-height: 1.45;
+  white-space: pre;
+}
+
 .import-preview {
   margin-top: var(--space-2);
   padding: var(--space-4);

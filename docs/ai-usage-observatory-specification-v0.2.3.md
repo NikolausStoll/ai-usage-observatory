@@ -90,8 +90,9 @@ Each entry in the import file is classified as one of:
 | Status | Meaning |
 |---|---|
 | **new** | No existing record for this provider/model overlaps this validity range. Will be created on confirm. |
-| **unchanged** | An exact match already exists (same provider, model, validFrom, validUntil, and all three prices). Will be skipped on confirm. |
-| **conflict** | An existing record for this provider/model has an overlapping (but non-identical) validity range. Import is blocked until conflict is resolved. |
+| **unchanged** | Exact match, or the same three prices as the one overlapping open-ended record. Skipped on confirm. The existing window is not moved, even if the import starts earlier. |
+| **supersede** | Shown as Update. One open-ended record overlaps, prices differ, and the import is itself open-ended and starts at or after that record. On confirm the old record ends at the new `validFrom` (or its prices are replaced in place when the starts match) and the new record is created. |
+| **conflict** | Overlap that cannot be resolved by ending a single open record: a closed range overlaps, the import is closed, the import starts before the open record with different prices, or more than one record is affected. Import is blocked. |
 
 ## 3.2 Conflict handling
 
@@ -101,7 +102,7 @@ The operator must resolve conflicts by editing or removing the conflicting exist
 
 ## 3.3 Transactional import
 
-On confirmation, all `new` entries are created in a single SQLite transaction.
+On confirmation, all `new` and `supersede` entries are applied in a single SQLite transaction. A supersede closes the previous open record before inserting the new one.
 
 If any single entry fails (e.g. due to a race condition creating a conflict after preview),
 the entire import rolls back.
@@ -163,7 +164,7 @@ can produce a `PricingImportFile` object programmatically and pass it directly i
 
 - `parseImportFile` validates with Zod and rejects unsupported `schemaVersion`, floating-point price strings, missing required fields, and invalid datetimes
 - Preview correctly classifies entries as new / unchanged / conflict
-- Confirm button disabled when conflicts > 0 or new = 0
+- Confirm button disabled when conflicts > 0 or there is nothing to apply (no new or supersede entries)
 - Import is transactional — partial failure rolls back all entries
 - Existing overlap rules enforced
 - Historical event recalculation triggered for imported records

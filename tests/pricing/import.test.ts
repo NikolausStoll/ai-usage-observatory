@@ -1,6 +1,7 @@
 import { describe, test, expect, beforeEach } from "vitest";
 import { createTestDb } from "../../src/db/database.js";
 import { parseImportFile } from "../../src/domain/pricing/import-schema.js";
+import { pricingImportSampleJson } from "../../src/domain/pricing/import-sample.js";
 import { previewImport, executeImport } from "../../src/domain/pricing/import-service.js";
 import type { PricingImportFile } from "../../src/domain/pricing/import-schema.js";
 import { createPricing } from "../../src/domain/pricing/pricing-service.js";
@@ -25,6 +26,13 @@ function makeValidImport(overrides: Partial<PricingImportFile> = {}): PricingImp
 }
 
 describe("parseImportFile", () => {
+  test("accepts the pricing page sample", () => {
+    const result = parseImportFile(JSON.parse(pricingImportSampleJson));
+    expect(result.provider).toBe("openai");
+    expect(result.prices[0]?.model).toBe("gpt-6-luna");
+    expect(result.prices[0]?.validUntil).toBeUndefined();
+  });
+
   test("accepts valid JSON", () => {
     const result = parseImportFile(makeValidImport());
     expect(result.schemaVersion).toBe(1);
@@ -115,8 +123,25 @@ describe("previewImport", () => {
     expect(preview.entries[0]!.status).toBe("unchanged");
   });
 
-  test("classifies conflicting entry correctly", () => {
-    // Create a different pricing record for same model+period
+  test("skips an open record when prices are unchanged", () => {
+    createPricing(db, {
+      provider: "openai",
+      model: "gpt-5.6-luna",
+      inputPricePerMillion: "1.25",
+      cachedInputPricePerMillion: "0.125",
+      outputPricePerMillion: "10.0",
+      validFrom: "2026-07-30T00:00:00.000Z",
+      validUntil: null,
+    });
+
+    const preview = previewImport(db, makeValidImport());
+    expect(preview.totalUnchanged).toBe(1);
+    expect(preview.totalConflicts).toBe(0);
+    expect(preview.totalSupersede).toBe(0);
+    expect(preview.entries[0]!.status).toBe("unchanged");
+  });
+
+  test("supersedes an open record when a later open price differs", () => {
     createPricing(db, {
       provider: "openai",
       model: "gpt-5.6-luna",
@@ -128,10 +153,68 @@ describe("previewImport", () => {
     });
 
     const preview = previewImport(db, makeValidImport());
+    expect(preview.totalSupersede).toBe(1);
+    expect(preview.totalConflicts).toBe(0);
+    expect(preview.entries[0]!.status).toBe("supersede");
+    expect(preview.entries[0]!.existingId).toBeDefined();
+  });
+
+  test("conflicts when a closed record overlaps", () => {
+    createPricing(db, {
+      provider: "openai",
+      model: "gpt-5.6-luna",
+      inputPricePerMillion: "2.0",
+      cachedInputPricePerMillion: "1.0",
+      outputPricePerMillion: "5.0",
+      validFrom: "2026-08-01T00:00:00.000Z",
+      validUntil: "2026-12-01T00:00:00.000Z",
+    });
+
+    const preview = previewImport(db, makeValidImport());
     expect(preview.totalConflicts).toBe(1);
     expect(preview.entries[0]!.status).toBe("conflict");
     expect(preview.entries[0]!.conflictReason).toMatch(/Overlaps/);
-    expect(preview.entries[0]!.existingId).toBeDefined();
+  });
+
+  test("conflicts when a changed price would start before the open record", () => {
+    createPricing(db, {
+      provider: "openai",
+      model: "gpt-5.6-luna",
+      inputPricePerMillion: "2.0",
+      cachedInputPricePerMillion: "1.0",
+      outputPricePerMillion: "5.0",
+      validFrom: "2026-10-01T00:00:00.000Z",
+      validUntil: null,
+    });
+
+    const preview = previewImport(db, makeValidImport());
+    expect(preview.entries[0]!.status).toBe("conflict");
+    expect(preview.entries[0]!.conflictReason).toMatch(/starts before/);
+  });
+
+  test("conflicts when a closed import overlaps an open record", () => {
+    createPricing(db, {
+      provider: "openai",
+      model: "gpt-5.6-luna",
+      inputPricePerMillion: "2.0",
+      cachedInputPricePerMillion: "1.0",
+      outputPricePerMillion: "5.0",
+      validFrom: "2026-08-01T00:00:00.000Z",
+      validUntil: null,
+    });
+
+    const preview = previewImport(db, makeValidImport({
+      prices: [{
+        model: "gpt-5.6-luna",
+        validFrom: "2026-09-01T00:00:00.000Z",
+        validUntil: "2026-12-01T00:00:00.000Z",
+        inputPerMillion: "1.250000000000",
+        cachedInputPerMillion: "0.125000000000",
+        outputPerMillion: "10.000000000000",
+      }],
+    }));
+    expect(preview.entries[0]!.status).toBe("conflict");
+    expect(preview.entries[0]!.conflictReason).toMatch(/Closed import/);
   });
 
   test("handles mixed statuses in one import", () => {
@@ -194,8 +277,8 @@ describe("executeImport", () => {
       inputPricePerMillion: "9.0",
       cachedInputPricePerMillion: "4.5",
       outputPricePerMillion: "18.0",
-      validFrom: "2026-01-01T00:00:00.000Z",
-      validUntil: null,
+      validFrom: "2026-08-01T00:00:00.000Z",
+      validUntil: "2026-12-01T00:00:00.000Z",
     });
 
     const rowsBefore = (db.prepare("SELECT COUNT(*) as cnt FROM pricing").get() as { cnt: number }).cnt;
@@ -285,6 +368,102 @@ describe("executeImport", () => {
     expect(evt.pricing_id).not.toBeNull();
     // inputCost = 1M * 1.25 / 1M = 1.25, outputCost = 0.5M * 10 / 1M = 5.0, total = 6.25
     expect(parseFloat(evt.total_cost!)).toBeCloseTo(6.25, 8);
+  });
+
+  test("closes an open record and prices events on the new range", () => {
+    const old = createPricing(db, {
+      provider: "openai",
+      model: "gpt-5.6-luna",
+      inputPricePerMillion: "1.0",
+      cachedInputPricePerMillion: "0.5",
+      outputPricePerMillion: "2.0",
+      validFrom: "2026-01-01T00:00:00.000Z",
+      validUntil: null,
+    });
+
+    db.prepare(`
+      INSERT INTO applications (id, display_name, created_at) VALUES ('app1', 'App1', '2026-01-01T00:00:00.000Z')
+    `).run();
+    db.prepare(`
+      INSERT INTO events (
+        event_id, application_id, received_at, timestamp, duration_ms, environment,
+        feature, operation, operation_id, attempt_number, status, provider, requested_model
+      ) VALUES
+        ('evt-before', 'app1', '2026-06-01T00:00:01.000Z', '2026-06-01T00:00:00.000Z', 100, 'test', 'feat', 'op', 'op-before', 1, 'success', 'openai', 'gpt-5.6-luna'),
+        ('evt-after', 'app1', '2026-09-01T00:00:01.000Z', '2026-09-01T00:00:00.000Z', 100, 'test', 'feat', 'op', 'op-after', 1, 'success', 'openai', 'gpt-5.6-luna')
+    `).run();
+    db.prepare(`UPDATE events SET input_tokens = 1000000, output_tokens = 0`).run();
+
+    const applied = executeImport(db, makeValidImport());
+    expect(applied).toBe(1);
+
+    const rows = db.prepare(
+      "SELECT id, valid_from, valid_until, input_price_per_million FROM pricing ORDER BY valid_from"
+    ).all() as Array<{ id: string; valid_from: string; valid_until: string | null; input_price_per_million: string }>;
+    expect(rows).toHaveLength(2);
+    expect(rows[0]!.id).toBe(old.id);
+    expect(rows[0]!.valid_until).toBe("2026-09-01T00:00:00.000Z");
+    expect(rows[1]!.valid_until).toBeNull();
+    expect(rows[1]!.input_price_per_million).toBe("1.250000000000");
+
+    const before = db.prepare("SELECT pricing_id, total_cost FROM events WHERE event_id = 'evt-before'").get() as {
+      pricing_id: string;
+      total_cost: string;
+    };
+    const after = db.prepare("SELECT pricing_id, total_cost FROM events WHERE event_id = 'evt-after'").get() as {
+      pricing_id: string;
+      total_cost: string;
+    };
+    expect(before.pricing_id).toBe(old.id);
+    expect(parseFloat(before.total_cost)).toBeCloseTo(1, 8);
+    expect(after.pricing_id).toBe(rows[1]!.id);
+    expect(parseFloat(after.total_cost)).toBeCloseTo(1.25, 8);
+  });
+
+  test("rolls back a supersede when a later entry in the batch fails", () => {
+    createPricing(db, {
+      provider: "openai",
+      model: "gpt-keep",
+      inputPricePerMillion: "1.0",
+      cachedInputPricePerMillion: "0.5",
+      outputPricePerMillion: "2.0",
+      validFrom: "2026-01-01T00:00:00.000Z",
+      validUntil: null,
+    });
+    const importData: PricingImportFile = {
+      schemaVersion: 1,
+      provider: "openai",
+      prices: [
+        {
+          model: "gpt-keep",
+          validFrom: "2026-06-01T00:00:00.000Z",
+          inputPerMillion: "3.0",
+          cachedInputPerMillion: "1.5",
+          outputPerMillion: "6.0",
+        },
+        {
+          model: "gpt-new",
+          validFrom: "2026-01-01T00:00:00.000Z",
+          inputPerMillion: "1.0",
+          cachedInputPerMillion: "0.5",
+          outputPerMillion: "2.0",
+        },
+        {
+          model: "gpt-new",
+          validFrom: "2026-06-01T00:00:00.000Z",
+          inputPerMillion: "4.0",
+          cachedInputPerMillion: "2.0",
+          outputPerMillion: "8.0",
+        },
+      ],
+    };
+
+    expect(() => executeImport(db, importData)).toThrow(/overlap/i);
+    const rows = db.prepare("SELECT model, valid_until FROM pricing").all() as Array<{
+      model: string;
+      valid_until: string | null;
+    }>;
+    expect(rows).toEqual([{ model: "gpt-keep", valid_until: null }]);
   });
 
   test("stores source field", () => {
