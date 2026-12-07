@@ -112,6 +112,24 @@ describe("event payload validation", () => {
     it("accepts zero token values", () => {
       expect(IngestEventSchema.safeParse({ ...validEvent, usage: { ...validEvent.usage, inputTokens: 0 } }).success).toBe(true);
     });
+
+    it("rejects negative webSearchCalls", () => {
+      expect(
+        IngestEventSchema.safeParse({
+          ...validEvent,
+          usage: { ...validEvent.usage, webSearchCalls: -1 },
+        }).success
+      ).toBe(false);
+    });
+
+    it("accepts webSearchCalls count", () => {
+      expect(
+        IngestEventSchema.safeParse({
+          ...validEvent,
+          usage: { ...validEvent.usage, webSearchCalls: 4 },
+        }).success
+      ).toBe(true);
+    });
   });
 
   describe("extensible JSON fields", () => {

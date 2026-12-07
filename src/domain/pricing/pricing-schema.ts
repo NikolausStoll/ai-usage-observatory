@@ -1,11 +1,15 @@
 import { z } from "zod";
 
+const decimalPrice = z.string().regex(/^\d+(\.\d+)?$/, "must be a non-negative decimal");
+
 export const CreatePricingSchema = z.object({
   provider: z.string().min(1),
   model: z.string().min(1),
-  inputPricePerMillion: z.string().regex(/^\d+(\.\d+)?$/, "must be a non-negative decimal"),
-  cachedInputPricePerMillion: z.string().regex(/^\d+(\.\d+)?$/, "must be a non-negative decimal"),
-  outputPricePerMillion: z.string().regex(/^\d+(\.\d+)?$/, "must be a non-negative decimal"),
+  inputPricePerMillion: decimalPrice,
+  cachedInputPricePerMillion: decimalPrice,
+  outputPricePerMillion: decimalPrice,
+  /** USD per web search call. Omit or `"0"` when the model does not bill searches. */
+  webSearchPricePerCall: decimalPrice.optional(),
   validFrom: z.string().datetime({ message: "validFrom must be ISO8601 UTC" }),
   validUntil: z.string().datetime({ message: "validUntil must be ISO8601 UTC" }).nullable().optional(),
   source: z.string().optional(),
@@ -26,6 +30,7 @@ export interface PricingRecord {
   inputPricePerMillion: string;
   cachedInputPricePerMillion: string;
   outputPricePerMillion: string;
+  webSearchPricePerCall: string;
   validFrom: string;
   validUntil: string | null;
   source: string | null;

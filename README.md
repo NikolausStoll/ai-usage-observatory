@@ -126,7 +126,7 @@ See [docs/api.md](docs/api.md) for the full API reference.
 Apps should report via `@nikolausstoll/ai-observatory-client` (fire-and-forget, never throws):
 
 ```bash
-npm install https://github.com/NikolausStoll/ai-usage-observatory/releases/download/client-v0.1.0/ai-observatory-client-0.1.0.tgz
+npm install https://github.com/NikolausStoll/ai-usage-observatory/releases/download/client-v0.3.2/ai-observatory-client-0.3.2.tgz
 ```
 
 ```js

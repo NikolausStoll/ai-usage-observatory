@@ -190,11 +190,14 @@ All fields use camelCase. Timestamps are ISO 8601 UTC.
   "outputTokens": 300,
   "reasoningTokens": 120,
   "totalTokens": 1500,
+  "webSearchCalls": 2,
   "rawUsage": { "example": "provider-native representation" }
 }
 ```
 
-All token fields are nullable. `cachedInputTokens` is a subset of `inputTokens`.
+All token fields and `webSearchCalls` are nullable. `cachedInputTokens` is a subset of `inputTokens`.
+
+`webSearchCalls` is the number of provider web-search tool invocations in this attempt (for example each `web_search_call` item in an OpenAI Responses `output` array). One API request can contain several searches; report the count, not a boolean. Cost is estimated from the matching pricing record's **web search price per call** (OpenAI currently bills $0.01 per search), independently of token prices. Search-result tokens remain part of `inputTokens` / `outputTokens` as reported by the provider.
 
 ---
 
@@ -239,6 +242,7 @@ All token fields are nullable. `cachedInputTokens` is a subset of `inputTokens`.
     "outputTokens": 300,
     "reasoningTokens": 120,
     "totalTokens": 1500,
+    "webSearchCalls": 2,
     "rawUsage": { "example": "provider-native usage representation" }
   },
   "metadata": { "importSource": "photo" },

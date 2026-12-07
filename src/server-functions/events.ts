@@ -31,6 +31,7 @@ const EventFiltersSchema = z
         "inputTokens",
         "cachedInputTokens",
         "outputTokens",
+        "webSearchCalls",
         "totalCost",
         "durationMs",
       ])

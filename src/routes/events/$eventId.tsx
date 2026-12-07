@@ -99,6 +99,7 @@ function EventDetailPage() {
   const promptVersion = e["prompt_version"] as string | null;
   const durationMs = e["duration_ms"] as number;
   const totalTokens = e["total_tokens"] as number | null;
+  const webSearchCalls = e["web_search_calls"] as number | null;
   const totalCost = e["total_cost"] as string | null;
   const isError = status === "error";
 
@@ -206,6 +207,16 @@ function EventDetailPage() {
             </div>
             <div className="event-hero__metric-label">Tokens</div>
           </div>
+          {webSearchCalls != null && webSearchCalls > 0 ? (
+            <div className="event-hero__metric">
+              <div className="event-hero__metric-value num mono">
+                {webSearchCalls.toLocaleString()}
+              </div>
+              <div className="event-hero__metric-label">
+                {webSearchCalls === 1 ? "Web search" : "Web searches"}
+              </div>
+            </div>
+          ) : null}
           <div className="event-hero__metric">
             <div className="event-hero__metric-value num mono" title={costFmt.title || undefined}>
               <CostDisplay usd={totalCost} />
@@ -242,9 +253,11 @@ function EventDetailPage() {
         outputTokens={e["output_tokens"] as number | null}
         reasoningTokens={e["reasoning_tokens"] as number | null}
         totalTokens={totalTokens}
+        webSearchCalls={webSearchCalls}
         inputCost={e["input_cost"] as string | null}
         cachedInputCost={e["cached_input_cost"] as string | null}
         outputCost={e["output_cost"] as string | null}
+        webSearchCost={e["web_search_cost"] as string | null}
         totalCost={totalCost}
       />
 

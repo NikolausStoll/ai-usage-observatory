@@ -156,6 +156,72 @@ describe("cost calculation", () => {
     expect(row["pricing_id"]).toBeNull();
   });
 
+  it("adds web search cost per call to total", () => {
+    const pricing = createPricing(db, {
+      provider: "openai",
+      model: "gpt-4-search",
+      inputPricePerMillion: "30",
+      cachedInputPricePerMillion: "15",
+      outputPricePerMillion: "60",
+      webSearchPricePerCall: "0.01",
+      validFrom: "2026-01-01T00:00:00.000Z",
+    });
+    expect(pricing.webSearchPricePerCall).toBe("0.01");
+
+    const event = makeEvent({
+      requestedModel: "gpt-4-search",
+      usage: {
+        inputTokens: 0,
+        cachedInputTokens: 0,
+        outputTokens: 0,
+        webSearchCalls: 3,
+      },
+    });
+    ingestEvent(db, event as any, "test-app");
+    const row = getEventRow(event.eventId);
+    expect(row["web_search_calls"]).toBe(3);
+    expect(row["web_search_cost"]).toBe("0.0300000000");
+    expect(row["total_cost"]).toBe("0.0300000000");
+  });
+
+  it("null webSearchCalls treated as 0 for cost, remains null in DB", () => {
+    const event = makeEvent({
+      usage: { inputTokens: 0, cachedInputTokens: 0, outputTokens: 0 },
+    });
+    ingestEvent(db, event as any, "test-app");
+    const row = getEventRow(event.eventId);
+    expect(row["web_search_calls"]).toBeNull();
+    expect(row["web_search_cost"]).toBe("0.0000000000");
+    expect(row["total_cost"]).toBe("0.0000000000");
+  });
+
+  it("web search plus token costs sum in total", () => {
+    createPricing(db, {
+      provider: "openai",
+      model: "gpt-4-mixed",
+      inputPricePerMillion: "1",
+      cachedInputPricePerMillion: "0",
+      outputPricePerMillion: "0",
+      webSearchPricePerCall: "0.01",
+      validFrom: "2026-01-01T00:00:00.000Z",
+    });
+    const event = makeEvent({
+      requestedModel: "gpt-4-mixed",
+      usage: {
+        inputTokens: 1_000_000,
+        cachedInputTokens: 0,
+        outputTokens: 0,
+        webSearchCalls: 2,
+      },
+    });
+    ingestEvent(db, event as any, "test-app");
+    const row = getEventRow(event.eventId);
+    // 1M input * $1/M = $1; 2 searches * $0.01 = $0.02
+    expect(row["input_cost"]).toBe("1.0000000000");
+    expect(row["web_search_cost"]).toBe("0.0200000000");
+    expect(row["total_cost"]).toBe("1.0200000000");
+  });
+
   it("cached input exceeding total input does not produce negative uncached cost", () => {
     // cachedInputTokens > inputTokens - uncached should be max(0, ...)
     const event = makeEvent({

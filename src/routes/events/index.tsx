@@ -44,6 +44,7 @@ const SortBySchema = z.enum([
   "inputTokens",
   "cachedInputTokens",
   "outputTokens",
+  "webSearchCalls",
   "totalCost",
   "durationMs",
 ]);
@@ -341,6 +342,13 @@ function EventsPage() {
       cell: (info) => fmtTokens(info.getValue()),
       size: 78,
     }),
+    columnHelper.accessor("webSearchCalls", {
+      header: () => (
+        <SortHeader label="Search" column="webSearchCalls" sortBy={sortBy} sortDir={sortDir} onSort={onSort} />
+      ),
+      cell: (info) => fmtTokens(info.getValue()),
+      size: 72,
+    }),
     columnHelper.accessor("totalCost", {
       header: () => (
         <SortHeader label="Cost" column="totalCost" sortBy={sortBy} sortDir={sortDir} onSort={onSort} />
@@ -414,6 +422,7 @@ function EventsPage() {
     "inputTokens",
     "cachedInputTokens",
     "outputTokens",
+    "webSearchCalls",
     "totalCost",
     "durationMs",
   ]);

@@ -5,6 +5,8 @@ export interface ObservatoryUsage {
   outputTokens?: number | null;
   reasoningTokens?: number | null;
   totalTokens?: number | null;
+  /** Count of provider `web_search_call` items in this attempt. */
+  webSearchCalls?: number | null;
   rawUsage?: Record<string, unknown>;
 }
 

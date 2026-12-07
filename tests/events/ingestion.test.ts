@@ -94,6 +94,19 @@ describe("event ingestion", () => {
     expect(row["output_tokens"]).toBe(300);
     expect(row["reasoning_tokens"]).toBe(120);
     expect(row["total_tokens"]).toBe(1500);
+    expect(row["web_search_calls"]).toBeNull();
+  });
+
+  it("stores webSearchCalls", () => {
+    ingestEvent(
+      db,
+      { ...validEvent, usage: { ...validEvent.usage, webSearchCalls: 3 } },
+      "test-app"
+    );
+    const row = db
+      .prepare("SELECT web_search_calls FROM events WHERE event_id = ?")
+      .get(validEvent.eventId) as { web_search_calls: number | null };
+    expect(row.web_search_calls).toBe(3);
   });
 
   it("stores null token values as null", () => {

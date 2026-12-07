@@ -25,7 +25,9 @@ export function DataQualityHints({ event }: DataQualityHintsProps) {
     hints.push(`Cached input tokens (${cachedInputTokens}) exceeds input tokens (${inputTokens})`);
   }
 
-  const hasUsage = inputTokens !== null || outputTokens !== null;
+  const webSearchCalls = event["web_search_calls"] as number | null;
+  const hasUsage =
+    inputTokens !== null || outputTokens !== null || webSearchCalls !== null;
   if (hasUsage && !pricingId) {
     hints.push("No pricing matched for this event — cost is unavailable");
   }

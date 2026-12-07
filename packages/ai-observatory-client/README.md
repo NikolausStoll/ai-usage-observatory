@@ -9,7 +9,7 @@ Missing `AI_OBSERVATORY_URL` / `AI_OBSERVATORY_API_KEY` (or explicit options) di
 Prefer a release tarball (no registry auth):
 
 ```bash
-npm install https://github.com/NikolausStoll/ai-usage-observatory/releases/download/client-v0.3.0/ai-observatory-client-0.3.1.tgz
+npm install https://github.com/NikolausStoll/ai-usage-observatory/releases/download/client-v0.3.2/ai-observatory-client-0.3.2.tgz
 ```
 
 Local checkout:
@@ -40,6 +40,7 @@ const event = buildEvent({
     inputTokens: 1200,
     outputTokens: 300,
     totalTokens: 1500,
+    webSearchCalls: 2, // optional; count of provider web_search_call items
   },
   metadata: { recipeId: 123 },
 });

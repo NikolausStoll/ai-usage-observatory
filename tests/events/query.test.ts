@@ -266,6 +266,25 @@ describe("listEvents", () => {
     expect(r.items[0]!.cachedInputTokens).toBe(400);
   });
 
+  it("includes web search calls in list items", () => {
+    ingestEvent(
+      db,
+      {
+        ...base,
+        eventId: "00000000-0000-4000-8000-000000000001",
+        usage: {
+          inputTokens: 100,
+          outputTokens: 10,
+          webSearchCalls: 5,
+        },
+      },
+      "app-1"
+    );
+
+    const r = listEvents(db);
+    expect(r.items[0]!.webSearchCalls).toBe(5);
+  });
+
   it("defaults to timestamp desc order", () => {
     ingestEvent(db, makeEvent({ eventId: "00000000-0000-4000-8000-000000000001", timestamp: "2026-09-09T12:01:00.000Z" }), "app-1");
     ingestEvent(db, makeEvent({ eventId: "00000000-0000-4000-8000-000000000002", timestamp: "2026-09-09T12:03:00.000Z" }), "app-1");

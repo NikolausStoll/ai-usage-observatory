@@ -7,6 +7,7 @@ export interface DashboardStats {
   errorEvents: number;
   totalInputTokens: number;
   totalOutputTokens: number;
+  totalWebSearchCalls: number;
   totalCost: string;
   missingPricingModels: number;
   recentEvents: Array<{
@@ -24,6 +25,7 @@ export interface DashboardStats {
     inputTokens: number | null;
     cachedInputTokens: number | null;
     outputTokens: number | null;
+    webSearchCalls: number | null;
     timestamp: string;
     totalCost: string | null;
   }>;
@@ -36,7 +38,8 @@ export function getDashboardStats(db: Database.Database): DashboardStats {
       SUM(CASE WHEN status = 'success' THEN 1 ELSE 0 END) as success_count,
       SUM(CASE WHEN status = 'error' THEN 1 ELSE 0 END) as error_count,
       SUM(COALESCE(input_tokens, 0)) as total_input_tokens,
-      SUM(COALESCE(output_tokens, 0)) as total_output_tokens
+      SUM(COALESCE(output_tokens, 0)) as total_output_tokens,
+      SUM(COALESCE(web_search_calls, 0)) as total_web_search_calls
     FROM events
   `).get() as Record<string, unknown>;
 
@@ -58,7 +61,8 @@ export function getDashboardStats(db: Database.Database): DashboardStats {
     SELECT e.event_id, e.application_id, COALESCE(a.display_name, e.application_id) as application_name,
            e.status, e.environment, e.feature, e.operation, e.subject_id, e.subject_label,
            e.provider, e.requested_model,
-           e.input_tokens, e.cached_input_tokens, e.output_tokens, e.timestamp, e.total_cost
+           e.input_tokens, e.cached_input_tokens, e.output_tokens, e.web_search_calls,
+           e.timestamp, e.total_cost
     FROM events e
     LEFT JOIN applications a ON a.id = e.application_id
     ORDER BY e.timestamp DESC
@@ -71,6 +75,7 @@ export function getDashboardStats(db: Database.Database): DashboardStats {
     errorEvents: (totals["error_count"] as number) ?? 0,
     totalInputTokens: (totals["total_input_tokens"] as number) ?? 0,
     totalOutputTokens: (totals["total_output_tokens"] as number) ?? 0,
+    totalWebSearchCalls: (totals["total_web_search_calls"] as number) ?? 0,
     totalCost: totalCost.toFixed(6),
     missingPricingModels: missingRow.cnt ?? 0,
     recentEvents: recentRows.map((r) => ({
@@ -88,6 +93,7 @@ export function getDashboardStats(db: Database.Database): DashboardStats {
       inputTokens: r["input_tokens"] as number | null,
       cachedInputTokens: r["cached_input_tokens"] as number | null,
       outputTokens: r["output_tokens"] as number | null,
+      webSearchCalls: r["web_search_calls"] as number | null,
       timestamp: r["timestamp"] as string,
       totalCost: r["total_cost"] as string | null,
     })),

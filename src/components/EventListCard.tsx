@@ -20,6 +20,7 @@ export interface EventListCardData {
   inputTokens?: number | null;
   cachedInputTokens?: number | null;
   outputTokens?: number | null;
+  webSearchCalls?: number | null;
   totalCost: string | null;
   timestamp: string;
   /** Optional — omitted on compact dashboard recent events. */
@@ -40,6 +41,7 @@ export function EventListCard({ event }: { event: EventListCardData }) {
     event.inputTokens != null ||
     event.cachedInputTokens != null ||
     event.outputTokens != null;
+  const searchCalls = event.webSearchCalls;
 
   const subjectLabel =
     event.subjectLabel != null && event.subjectLabel.trim() !== ""
@@ -112,16 +114,31 @@ export function EventListCard({ event }: { event: EventListCardData }) {
       ) : null}
 
       <div className="event-card__metrics">
-        {hasTokens ? (
+        {hasTokens || (searchCalls != null && searchCalls > 0) ? (
           <div
             className="event-card__tokens num"
-            title="Input · Cached · Output"
+            title="Input · Cached · Output · Web searches"
           >
-            <span>{fmtTok(event.inputTokens)} in</span>
-            <span className="event-card__sep">·</span>
-            <span>{fmtTok(event.cachedInputTokens)} cached</span>
-            <span className="event-card__sep">·</span>
-            <span>{fmtTok(event.outputTokens)} out</span>
+            {hasTokens ? (
+              <>
+                <span>{fmtTok(event.inputTokens)} in</span>
+                <span className="event-card__sep">·</span>
+                <span>{fmtTok(event.cachedInputTokens)} cached</span>
+                <span className="event-card__sep">·</span>
+                <span>{fmtTok(event.outputTokens)} out</span>
+              </>
+            ) : (
+              <span className="text-muted">No tokens</span>
+            )}
+            {searchCalls != null && searchCalls > 0 ? (
+              <>
+                <span className="event-card__sep">·</span>
+                <span>
+                  {searchCalls.toLocaleString()}{" "}
+                  {searchCalls === 1 ? "search" : "searches"}
+                </span>
+              </>
+            ) : null}
           </div>
         ) : (
           <span className="text-muted text-sm">No tokens</span>

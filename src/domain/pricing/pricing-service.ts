@@ -12,6 +12,7 @@ export interface CostComponents {
   inputCost: string;
   cachedInputCost: string;
   outputCost: string;
+  webSearchCost: string;
   totalCost: string;
 }
 
@@ -19,11 +20,13 @@ export function calculateCost(
   inputTokens: number | null | undefined,
   cachedInputTokens: number | null | undefined,
   outputTokens: number | null | undefined,
-  pricing: PricingRecord
+  pricing: PricingRecord,
+  webSearchCalls?: number | null
 ): CostComponents {
   const inputForPricing = new Decimal(inputTokens ?? 0);
   const cachedForPricing = new Decimal(cachedInputTokens ?? 0);
   const outputForPricing = new Decimal(outputTokens ?? 0);
+  const webSearchForPricing = new Decimal(webSearchCalls ?? 0);
 
   const M = new Decimal(1_000_000);
 
@@ -41,12 +44,17 @@ export function calculateCost(
     .times(new Decimal(pricing.outputPricePerMillion))
     .dividedBy(M);
 
-  const totalCost = inputCost.plus(cachedInputCost).plus(outputCost);
+  const webSearchCost = webSearchForPricing.times(
+    new Decimal(pricing.webSearchPricePerCall ?? "0")
+  );
+
+  const totalCost = inputCost.plus(cachedInputCost).plus(outputCost).plus(webSearchCost);
 
   return {
     inputCost: inputCost.toFixed(10),
     cachedInputCost: cachedInputCost.toFixed(10),
     outputCost: outputCost.toFixed(10),
+    webSearchCost: webSearchCost.toFixed(10),
     totalCost: totalCost.toFixed(10),
   };
 }
@@ -148,11 +156,13 @@ export function createPricing(
       INSERT INTO pricing (
         id, provider, model,
         input_price_per_million, cached_input_price_per_million, output_price_per_million,
+        web_search_price_per_call,
         valid_from, valid_until, source, created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `).run(
       id, data.provider, data.model,
       data.inputPricePerMillion, data.cachedInputPricePerMillion, data.outputPricePerMillion,
+      data.webSearchPricePerCall ?? "0",
       data.validFrom, validUntil, data.source ?? null, now, now
     );
 
@@ -178,6 +188,7 @@ export function updatePricing(
     inputPricePerMillion: data.inputPricePerMillion ?? existing.inputPricePerMillion,
     cachedInputPricePerMillion: data.cachedInputPricePerMillion ?? existing.cachedInputPricePerMillion,
     outputPricePerMillion: data.outputPricePerMillion ?? existing.outputPricePerMillion,
+    webSearchPricePerCall: data.webSearchPricePerCall ?? existing.webSearchPricePerCall,
     validFrom: data.validFrom ?? existing.validFrom,
     validUntil: data.validUntil !== undefined ? (data.validUntil ?? null) : existing.validUntil,
     source: data.source ?? existing.source,
@@ -197,11 +208,13 @@ export function updatePricing(
       UPDATE pricing SET
         provider = ?, model = ?,
         input_price_per_million = ?, cached_input_price_per_million = ?, output_price_per_million = ?,
+        web_search_price_per_call = ?,
         valid_from = ?, valid_until = ?, source = ?, updated_at = ?
       WHERE id = ?
     `).run(
       merged.provider, merged.model,
       merged.inputPricePerMillion, merged.cachedInputPricePerMillion, merged.outputPricePerMillion,
+      merged.webSearchPricePerCall,
       merged.validFrom, merged.validUntil, merged.source, now,
       id
     );
@@ -271,7 +284,7 @@ export function recalculateAffectedEvents(
   if (pricing.validUntil === null) {
     query = `
       SELECT event_id, input_tokens, cached_input_tokens, output_tokens,
-             requested_model, reported_model
+             web_search_calls, requested_model, reported_model
       FROM events
       WHERE provider = ?
         AND (COALESCE(reported_model, requested_model) = ?)
@@ -281,7 +294,7 @@ export function recalculateAffectedEvents(
   } else {
     query = `
       SELECT event_id, input_tokens, cached_input_tokens, output_tokens,
-             requested_model, reported_model
+             web_search_calls, requested_model, reported_model
       FROM events
       WHERE provider = ?
         AND (COALESCE(reported_model, requested_model) = ?)
@@ -296,14 +309,15 @@ export function recalculateAffectedEvents(
     input_tokens: number | null;
     cached_input_tokens: number | null;
     output_tokens: number | null;
+    web_search_calls: number | null;
     requested_model: string;
     reported_model: string | null;
   }>;
 
   const updateStmt = db.prepare(`
     UPDATE events SET
-      input_cost = ?, cached_input_cost = ?, output_cost = ?, total_cost = ?,
-      pricing_id = ?
+      input_cost = ?, cached_input_cost = ?, output_cost = ?, web_search_cost = ?,
+      total_cost = ?, pricing_id = ?
     WHERE event_id = ?
   `);
 
@@ -313,12 +327,14 @@ export function recalculateAffectedEvents(
         event.input_tokens,
         event.cached_input_tokens,
         event.output_tokens,
-        pricing
+        pricing,
+        event.web_search_calls
       );
       updateStmt.run(
         costs.inputCost,
         costs.cachedInputCost,
         costs.outputCost,
+        costs.webSearchCost,
         costs.totalCost,
         pricing.id,
         event.event_id
@@ -341,23 +357,31 @@ export function applyPricingToEvent(
   timestamp: string,
   inputTokens: number | null,
   cachedInputTokens: number | null,
-  outputTokens: number | null
+  outputTokens: number | null,
+  webSearchCalls: number | null = null
 ): void {
   const pricingModel = reportedModel ?? requestedModel;
   const pricing = resolvePricing(db, provider, pricingModel, timestamp);
   if (!pricing) return;
 
-  const costs = calculateCost(inputTokens, cachedInputTokens, outputTokens, pricing);
+  const costs = calculateCost(
+    inputTokens,
+    cachedInputTokens,
+    outputTokens,
+    pricing,
+    webSearchCalls
+  );
 
   db.prepare(`
     UPDATE events SET
-      input_cost = ?, cached_input_cost = ?, output_cost = ?, total_cost = ?,
-      pricing_id = ?
+      input_cost = ?, cached_input_cost = ?, output_cost = ?, web_search_cost = ?,
+      total_cost = ?, pricing_id = ?
     WHERE event_id = ?
   `).run(
     costs.inputCost,
     costs.cachedInputCost,
     costs.outputCost,
+    costs.webSearchCost,
     costs.totalCost,
     pricing.id,
     eventId
@@ -374,6 +398,7 @@ function rowToPricingRecord(row: Record<string, unknown>): PricingRecord {
     inputPricePerMillion: row["input_price_per_million"] as string,
     cachedInputPricePerMillion: row["cached_input_price_per_million"] as string,
     outputPricePerMillion: row["output_price_per_million"] as string,
+    webSearchPricePerCall: (row["web_search_price_per_call"] as string | null) ?? "0",
     validFrom: row["valid_from"] as string,
     validUntil: row["valid_until"] as string | null,
     source: row["source"] as string | null,

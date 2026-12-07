@@ -30,6 +30,8 @@ const usageSchema = z
     outputTokens: z.number().int().nonnegative().nullable().optional(),
     reasoningTokens: z.number().int().nonnegative().nullable().optional(),
     totalTokens: z.number().int().nonnegative().nullable().optional(),
+    /** Count of provider web_search_call items in this attempt (e.g. OpenAI Responses). */
+    webSearchCalls: z.number().int().nonnegative().nullable().optional(),
     rawUsage: z.record(z.string(), jsonValueSchema).optional(),
   })
   .optional();

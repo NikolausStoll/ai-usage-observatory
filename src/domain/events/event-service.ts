@@ -48,6 +48,7 @@ export function ingestEvent(
       request_input, request_raw, request_metadata,
       response_output, response_raw, response_metadata,
       input_tokens, cached_input_tokens, output_tokens, reasoning_tokens, total_tokens,
+      web_search_calls,
       raw_usage, http_status, error_type, error_message, error_metadata,
       metadata, metrics
     ) VALUES (
@@ -58,6 +59,7 @@ export function ingestEvent(
       ?, ?, ?,
       ?, ?, ?,
       ?, ?, ?, ?, ?,
+      ?,
       ?, ?, ?, ?, ?,
       ?, ?
     )
@@ -104,6 +106,7 @@ export function ingestEvent(
     event.usage?.outputTokens ?? null,
     event.usage?.reasoningTokens ?? null,
     event.usage?.totalTokens ?? null,
+    event.usage?.webSearchCalls ?? null,
     event.usage?.rawUsage !== undefined
       ? JSON.stringify(event.usage.rawUsage)
       : null,
@@ -127,7 +130,8 @@ export function ingestEvent(
     event.timestamp,
     event.usage?.inputTokens ?? null,
     event.usage?.cachedInputTokens ?? null,
-    event.usage?.outputTokens ?? null
+    event.usage?.outputTokens ?? null,
+    event.usage?.webSearchCalls ?? null
   );
 
   return { eventId: event.eventId, received: true, duplicate: false };
@@ -144,6 +148,7 @@ const SORT_COLUMNS: Record<EventSortBy, string> = {
   inputTokens: "e.input_tokens",
   cachedInputTokens: "e.cached_input_tokens",
   outputTokens: "e.output_tokens",
+  webSearchCalls: "e.web_search_calls",
   totalCost: "CAST(e.total_cost AS REAL)",
   durationMs: "e.duration_ms",
 };
@@ -345,7 +350,7 @@ export function listEvents(
            e.subject_id, e.subject_label,
            e.provider, e.requested_model, e.reported_model,
            e.input_tokens, e.cached_input_tokens, e.output_tokens,
-           e.total_cost, e.pricing_id,
+           e.web_search_calls, e.total_cost, e.pricing_id,
            e.timestamp, e.duration_ms,
            COALESCE(ac.artifact_count, 0) AS artifact_count,
            COALESCE(ac.artifact_deleted_count, 0) AS artifact_deleted_count
@@ -374,6 +379,7 @@ export function listEvents(
       inputTokens: r["input_tokens"] as number | null,
       cachedInputTokens: r["cached_input_tokens"] as number | null,
       outputTokens: r["output_tokens"] as number | null,
+      webSearchCalls: r["web_search_calls"] as number | null,
       totalCost: r["total_cost"] as string | null,
       pricingId: r["pricing_id"] as string | null,
       timestamp: r["timestamp"] as string,

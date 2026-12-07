@@ -20,6 +20,7 @@ describe("pricing CRUD", () => {
     expect(record.inputPricePerMillion).toBe("30");
     expect(record.cachedInputPricePerMillion).toBe("15");
     expect(record.outputPricePerMillion).toBe("60");
+    expect(record.webSearchPricePerCall).toBe("0");
     expect(record.validFrom).toBe("2026-01-01T00:00:00.000Z");
     expect(record.validUntil).toBeNull();
   });

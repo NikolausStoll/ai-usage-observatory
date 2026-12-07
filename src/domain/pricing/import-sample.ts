@@ -12,6 +12,7 @@ export const pricingImportSample: PricingImportFile = {
       inputPerMillion: "0.10",
       cachedInputPerMillion: "0.01",
       outputPerMillion: "0.50",
+      webSearchPricePerCall: "0.01",
     },
   ],
 };

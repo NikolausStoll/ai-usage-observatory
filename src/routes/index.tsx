@@ -49,6 +49,15 @@ function DashboardPage() {
               <strong>{stats.totalOutputTokens.toLocaleString()}</strong>
               <span className="text-muted"> out</span>
             </span>
+            {stats.totalWebSearchCalls > 0 ? (
+              <>
+                <span className="overview__sub-sep">·</span>
+                <span className="overview__sub-inline num">
+                  <strong>{stats.totalWebSearchCalls.toLocaleString()}</strong>
+                  <span className="text-muted"> searches</span>
+                </span>
+              </>
+            ) : null}
           </div>
         </div>
 

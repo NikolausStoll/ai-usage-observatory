@@ -40,6 +40,7 @@ describe("getDashboardStats", () => {
     expect(stats.errorEvents).toBe(0);
     expect(stats.totalInputTokens).toBe(0);
     expect(stats.totalOutputTokens).toBe(0);
+    expect(stats.totalWebSearchCalls).toBe(0);
     expect(stats.missingPricingModels).toBe(0);
     expect(stats.recentEvents).toHaveLength(0);
   });
@@ -62,6 +63,34 @@ describe("getDashboardStats", () => {
     const stats = getDashboardStats(db);
     expect(stats.totalInputTokens).toBe(1500);
     expect(stats.totalOutputTokens).toBe(300);
+  });
+
+  it("sums web search calls", () => {
+    ingestEvent(
+      db,
+      {
+        ...makeEvent("00000000-0000-4000-8000-000000000001", "success", {
+          inputTokens: 10,
+          outputTokens: 1,
+        }),
+        usage: { inputTokens: 10, outputTokens: 1, webSearchCalls: 3 },
+      },
+      "app-1"
+    );
+    ingestEvent(
+      db,
+      {
+        ...makeEvent("00000000-0000-4000-8000-000000000002", "success", {
+          inputTokens: 10,
+          outputTokens: 1,
+        }),
+        usage: { inputTokens: 10, outputTokens: 1, webSearchCalls: 2 },
+      },
+      "app-1"
+    );
+
+    const stats = getDashboardStats(db);
+    expect(stats.totalWebSearchCalls).toBe(5);
   });
 
   it("counts missing pricing models", () => {

@@ -4,6 +4,7 @@ interface TokenUsageProps {
   outputTokens: number | null;
   reasoningTokens: number | null;
   totalTokens: number | null;
+  webSearchCalls?: number | null;
   /** Compact metric grid (event detail). Default true. */
   compact?: boolean;
 }
@@ -19,6 +20,7 @@ export function TokenUsage({
   outputTokens,
   reasoningTokens,
   totalTokens,
+  webSearchCalls = null,
   compact = true,
 }: TokenUsageProps) {
   if (!compact) {
@@ -46,6 +48,10 @@ export function TokenUsage({
             </tr>
           )}
           <tr>
+            <td>Web search calls</td>
+            <td className="mono num">{fmt(webSearchCalls)}</td>
+          </tr>
+          <tr>
             <td>Total tokens</td>
             <td className="mono num" style={{ fontWeight: 600 }}>
               {fmt(totalTokens)}
@@ -61,6 +67,7 @@ export function TokenUsage({
     { label: "Cached", value: cachedInputTokens },
     { label: "Output", value: outputTokens },
     { label: "Reasoning", value: reasoningTokens },
+    { label: "Web search", value: webSearchCalls },
     { label: "Total", value: totalTokens, emphasize: true },
   ];
 

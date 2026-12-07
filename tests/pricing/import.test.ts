@@ -31,6 +31,12 @@ describe("parseImportFile", () => {
     expect(result.provider).toBe("openai");
     expect(result.prices[0]?.model).toBe("gpt-6-luna");
     expect(result.prices[0]?.validUntil).toBeUndefined();
+    expect(result.prices[0]?.webSearchPricePerCall).toBe("0.01");
+  });
+
+  test("treats omitted webSearchPricePerCall as optional", () => {
+    const result = parseImportFile(makeValidImport());
+    expect(result.prices[0]?.webSearchPricePerCall).toBeUndefined();
   });
 
   test("accepts valid JSON", () => {
@@ -338,6 +344,33 @@ describe("executeImport", () => {
     expect(row.input_price_per_million).toBe("1.250000000000");
     expect(row.cached_input_price_per_million).toBe("0.125000000000");
     expect(row.output_price_per_million).toBe("10.000000000000");
+    expect(
+      (db.prepare("SELECT web_search_price_per_call FROM pricing WHERE provider = 'openai'").get() as {
+        web_search_price_per_call: string;
+      }).web_search_price_per_call
+    ).toBe("0");
+  });
+
+  test("persists webSearchPricePerCall from import", () => {
+    executeImport(
+      db,
+      makeValidImport({
+        prices: [
+          {
+            model: "gpt-5.6-luna",
+            validFrom: "2026-09-01T00:00:00.000Z",
+            inputPerMillion: "1.250000000000",
+            cachedInputPerMillion: "0.125000000000",
+            outputPerMillion: "10.000000000000",
+            webSearchPricePerCall: "0.01",
+          },
+        ],
+      })
+    );
+    const row = db
+      .prepare("SELECT web_search_price_per_call FROM pricing WHERE model = 'gpt-5.6-luna'")
+      .get() as { web_search_price_per_call: string };
+    expect(row.web_search_price_per_call).toBe("0.01");
   });
 
   test("triggers historical event recalculation", () => {

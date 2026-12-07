@@ -6,9 +6,11 @@ interface UsageAndCostProps {
   outputTokens: number | null;
   reasoningTokens: number | null;
   totalTokens: number | null;
+  webSearchCalls: number | null;
   inputCost: string | null;
   cachedInputCost: string | null;
   outputCost: string | null;
+  webSearchCost: string | null;
   totalCost: string | null;
 }
 
@@ -19,7 +21,8 @@ function fmtTokens(n: number | null): string {
 
 type Row = {
   label: string;
-  tokens: number | null;
+  amount: number | null;
+  amountSuffix?: string;
   cost: string | null;
   total?: boolean;
   costDash?: boolean;
@@ -31,17 +34,25 @@ export function UsageAndCost({
   outputTokens,
   reasoningTokens,
   totalTokens,
+  webSearchCalls,
   inputCost,
   cachedInputCost,
   outputCost,
+  webSearchCost,
   totalCost,
 }: UsageAndCostProps) {
   const rows: Row[] = [
-    { label: "Input", tokens: inputTokens, cost: inputCost },
-    { label: "Cached", tokens: cachedInputTokens, cost: cachedInputCost },
-    { label: "Output", tokens: outputTokens, cost: outputCost },
-    { label: "Reasoning", tokens: reasoningTokens, cost: null, costDash: true },
-    { label: "Total", tokens: totalTokens, cost: totalCost, total: true },
+    { label: "Input", amount: inputTokens, cost: inputCost },
+    { label: "Cached", amount: cachedInputTokens, cost: cachedInputCost },
+    { label: "Output", amount: outputTokens, cost: outputCost },
+    { label: "Reasoning", amount: reasoningTokens, cost: null, costDash: true },
+    {
+      label: "Web search",
+      amount: webSearchCalls,
+      amountSuffix: webSearchCalls != null ? (webSearchCalls === 1 ? " call" : " calls") : undefined,
+      cost: webSearchCost,
+    },
+    { label: "Total", amount: totalTokens, cost: totalCost, total: true },
   ];
 
   return (
@@ -53,7 +64,7 @@ export function UsageAndCost({
             Type
           </span>
           <span className="usage-cost-table__cell usage-cost-table__cell--num" role="columnheader">
-            Tokens
+            Amount
           </span>
           <span className="usage-cost-table__cell usage-cost-table__cell--num" role="columnheader">
             Cost
@@ -69,10 +80,15 @@ export function UsageAndCost({
               {row.label}
             </span>
             <span
-              className={`usage-cost-table__cell usage-cost-table__cell--num mono num${row.tokens === null ? " text-muted" : ""}`}
+              className={`usage-cost-table__cell usage-cost-table__cell--num mono num${row.amount === null ? " text-muted" : ""}`}
               role="cell"
             >
-              {fmtTokens(row.tokens)}
+              {fmtTokens(row.amount)}
+              {row.amountSuffix ? (
+                <span className="text-muted" style={{ fontWeight: 400 }}>
+                  {row.amountSuffix}
+                </span>
+              ) : null}
             </span>
             <span
               className={`usage-cost-table__cell usage-cost-table__cell--num mono num${row.costDash || row.cost == null ? " text-muted" : ""}`}

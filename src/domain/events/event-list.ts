@@ -12,6 +12,7 @@ export type EventSortBy =
   | "inputTokens"
   | "cachedInputTokens"
   | "outputTokens"
+  | "webSearchCalls"
   | "totalCost"
   | "durationMs";
 
@@ -33,6 +34,7 @@ export interface EventListItem {
   inputTokens: number | null;
   cachedInputTokens: number | null;
   outputTokens: number | null;
+  webSearchCalls: number | null;
   totalCost: string | null;
   pricingId: string | null;
   timestamp: string;

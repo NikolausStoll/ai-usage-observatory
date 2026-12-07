@@ -4,6 +4,7 @@ interface CostBreakdownProps {
   inputCost: string | null;
   cachedInputCost: string | null;
   outputCost: string | null;
+  webSearchCost?: string | null;
   totalCost: string | null;
   pricingId: string | null;
   hasUsage: boolean;
@@ -17,6 +18,7 @@ export function CostBreakdown({
   inputCost,
   cachedInputCost,
   outputCost,
+  webSearchCost,
   totalCost,
   pricingId,
   hasUsage,
@@ -68,6 +70,12 @@ export function CostBreakdown({
               </td>
             </tr>
             <tr>
+              <td>Web search cost</td>
+              <td className="mono num" title={formatCostPrecise(webSearchCost ?? null)}>
+                {formatCostCents(webSearchCost ?? null)}
+              </td>
+            </tr>
+            <tr>
               <td style={{ borderTop: "1px solid var(--border)", paddingTop: 8 }}>Total cost</td>
               <td
                 className="mono num"
@@ -87,6 +95,7 @@ export function CostBreakdown({
     { label: "Input", value: inputCost },
     { label: "Cached", value: cachedInputCost },
     { label: "Output", value: outputCost },
+    { label: "Web search", value: webSearchCost ?? null },
     { label: "Total", value: totalCost, emphasize: true },
   ];
 

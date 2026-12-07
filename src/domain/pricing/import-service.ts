@@ -33,6 +33,7 @@ interface ExistingPricingRow {
   input_price_per_million: string;
   cached_input_price_per_million: string;
   output_price_per_million: string;
+  web_search_price_per_call: string;
   valid_from: string;
   valid_until: string | null;
 }
@@ -47,7 +48,8 @@ export function previewImport(
     const existing = db
       .prepare(
         `SELECT id, input_price_per_million, cached_input_price_per_million,
-                output_price_per_million, valid_from, valid_until
+                output_price_per_million, web_search_price_per_call,
+                valid_from, valid_until
          FROM pricing
          WHERE provider = ? AND model = ?`
       )
@@ -125,6 +127,7 @@ function createImportedPricing(
     inputPricePerMillion: entry.inputPerMillion,
     cachedInputPricePerMillion: entry.cachedInputPerMillion,
     outputPricePerMillion: entry.outputPerMillion,
+    webSearchPricePerCall: entry.webSearchPricePerCall ?? "0",
     validFrom: entry.validFrom,
     validUntil: entry.validUntil ?? null,
     source: importFile.source,
@@ -151,6 +154,7 @@ function applySupersede(
       inputPricePerMillion: item.entry.inputPerMillion,
       cachedInputPricePerMillion: item.entry.cachedInputPerMillion,
       outputPricePerMillion: item.entry.outputPerMillion,
+      webSearchPricePerCall: item.entry.webSearchPricePerCall ?? "0",
       source: importFile.source,
     });
     return;
@@ -252,10 +256,12 @@ function conflictEntry(
 }
 
 function samePrices(entry: PricingImportEntry, row: ExistingPricingRow): boolean {
+  const webSearch = entry.webSearchPricePerCall ?? "0";
   return (
     new Decimal(entry.inputPerMillion).eq(row.input_price_per_million) &&
     new Decimal(entry.cachedInputPerMillion).eq(row.cached_input_price_per_million) &&
-    new Decimal(entry.outputPerMillion).eq(row.output_price_per_million)
+    new Decimal(entry.outputPerMillion).eq(row.output_price_per_million) &&
+    new Decimal(webSearch).eq(row.web_search_price_per_call ?? "0")
   );
 }
 
