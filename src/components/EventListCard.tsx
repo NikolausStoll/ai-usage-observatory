@@ -5,6 +5,7 @@ import { ModelLabel } from "./ModelLabel.js";
 import { formatArtifactHint } from "./ArtifactHint.js";
 import { formatDateTimeDe, formatDateTimeShortDe } from "../lib/format-date.js";
 import { formatDurationMs, formatDurationPrecise } from "../lib/format-duration.js";
+import { TokenHint, reasoningTokenHint } from "./TokenHint.js";
 
 export interface EventListCardData {
   eventId: string;
@@ -21,6 +22,7 @@ export interface EventListCardData {
   cachedInputTokens?: number | null;
   cacheWriteTokens?: number | null;
   outputTokens?: number | null;
+  reasoningTokens?: number | null;
   webSearchCalls?: number | null;
   totalCost: string | null;
   timestamp: string;
@@ -43,6 +45,7 @@ export function EventListCard({ event }: { event: EventListCardData }) {
     event.cachedInputTokens != null ||
     event.outputTokens != null;
   const searchCalls = event.webSearchCalls;
+  const reasoningHint = reasoningTokenHint(event.reasoningTokens);
 
   const subjectLabel =
     event.subjectLabel != null && event.subjectLabel.trim() !== ""
@@ -132,7 +135,10 @@ export function EventListCard({ event }: { event: EventListCardData }) {
                   </>
                 ) : null}
                 <span className="event-card__sep">·</span>
-                <span>{fmtTok(event.outputTokens)} out</span>
+                <span>
+                  {fmtTok(event.outputTokens)} out
+                  {reasoningHint ? <TokenHint title={reasoningHint} /> : null}
+                </span>
               </>
             ) : (
               <span className="text-muted">No tokens</span>

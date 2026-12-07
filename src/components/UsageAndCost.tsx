@@ -1,4 +1,5 @@
 import { formatCostCents, formatCostPrecise } from "../lib/format-cost.js";
+import { TokenHint, reasoningTokenHint } from "./TokenHint.js";
 
 interface UsageAndCostProps {
   inputTokens: number | null;
@@ -25,6 +26,7 @@ type Row = {
   label: string;
   amount: number | null;
   amountSuffix?: string;
+  amountHint?: string | null;
   cost: string | null;
   total?: boolean;
   costDash?: boolean;
@@ -49,8 +51,12 @@ export function UsageAndCost({
     { label: "Input", amount: inputTokens, cost: inputCost },
     { label: "Cached", amount: cachedInputTokens, cost: cachedInputCost },
     { label: "Cache write", amount: cacheWriteTokens, cost: cacheWriteCost },
-    { label: "Output", amount: outputTokens, cost: outputCost },
-    { label: "Reasoning", amount: reasoningTokens, cost: null, costDash: true },
+    {
+      label: "Output",
+      amount: outputTokens,
+      amountHint: reasoningTokenHint(reasoningTokens),
+      cost: outputCost,
+    },
     {
       label: "Web search",
       amount: webSearchCalls,
@@ -89,6 +95,7 @@ export function UsageAndCost({
               role="cell"
             >
               {fmtTokens(row.amount)}
+              {row.amountHint ? <TokenHint title={row.amountHint} /> : null}
               {row.amountSuffix ? (
                 <span className="text-muted" style={{ fontWeight: 400 }}>
                   {row.amountSuffix}

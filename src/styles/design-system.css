@@ -1098,6 +1098,29 @@ tr.clickable-row:hover td {
   font-feature-settings: "tnum";
 }
 
+.token-hint {
+  display: inline-block;
+  margin-left: 0.3em;
+  padding: 0 0.28em;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  font-size: 0.72em;
+  font-weight: 600;
+  font-style: normal;
+  font-variant-numeric: normal;
+  letter-spacing: 0;
+  line-height: 1.4;
+  text-decoration: none;
+  cursor: help;
+  vertical-align: 0.12em;
+}
+
+.token-hint:hover {
+  color: var(--text-secondary);
+  border-color: var(--text-muted);
+}
+
 .metric-breakdown {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(72px, 1fr));

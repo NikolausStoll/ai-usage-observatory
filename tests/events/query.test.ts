@@ -264,6 +264,27 @@ describe("listEvents", () => {
 
     const r = listEvents(db);
     expect(r.items[0]!.cachedInputTokens).toBe(400);
+    expect(r.items[0]!.reasoningTokens).toBeNull();
+  });
+
+  it("includes reasoning tokens in list items", () => {
+    ingestEvent(
+      db,
+      {
+        ...base,
+        eventId: "00000000-0000-4000-8000-000000000001",
+        usage: {
+          inputTokens: 100,
+          outputTokens: 309,
+          reasoningTokens: 265,
+        },
+      },
+      "app-1"
+    );
+
+    const r = listEvents(db);
+    expect(r.items[0]!.outputTokens).toBe(309);
+    expect(r.items[0]!.reasoningTokens).toBe(265);
   });
 
   it("includes web search calls in list items", () => {

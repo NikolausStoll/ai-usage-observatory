@@ -35,6 +35,7 @@ export interface EventListItem {
   cachedInputTokens: number | null;
   cacheWriteTokens: number | null;
   outputTokens: number | null;
+  reasoningTokens: number | null;
   webSearchCalls: number | null;
   totalCost: string | null;
   pricingId: string | null;

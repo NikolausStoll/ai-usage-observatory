@@ -352,7 +352,7 @@ export function listEvents(
            e.subject_id, e.subject_label,
            e.provider, e.requested_model, e.reported_model,
            e.input_tokens, e.cached_input_tokens, e.cache_write_tokens, e.output_tokens,
-           e.web_search_calls, e.total_cost, e.pricing_id,
+           e.reasoning_tokens, e.web_search_calls, e.total_cost, e.pricing_id,
            e.timestamp, e.duration_ms,
            COALESCE(ac.artifact_count, 0) AS artifact_count,
            COALESCE(ac.artifact_deleted_count, 0) AS artifact_deleted_count
@@ -382,6 +382,7 @@ export function listEvents(
       cachedInputTokens: r["cached_input_tokens"] as number | null,
       cacheWriteTokens: r["cache_write_tokens"] as number | null,
       outputTokens: r["output_tokens"] as number | null,
+      reasoningTokens: r["reasoning_tokens"] as number | null,
       webSearchCalls: r["web_search_calls"] as number | null,
       totalCost: r["total_cost"] as string | null,
       pricingId: r["pricing_id"] as string | null,
