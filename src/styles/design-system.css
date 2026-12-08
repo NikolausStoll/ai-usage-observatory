@@ -1092,6 +1092,11 @@ tr.clickable-row:hover td {
   font-weight: 600;
 }
 
+.usage-cost-table__row--nested .usage-cost-table__cell--type {
+  padding-left: 0.85rem;
+  color: var(--text-muted);
+}
+
 .usage-cost-table__cell--num {
   text-align: right;
   font-variant-numeric: tabular-nums;
@@ -1099,26 +1104,9 @@ tr.clickable-row:hover td {
 }
 
 .token-hint {
-  display: inline-block;
-  margin-left: 0.3em;
-  padding: 0 0.28em;
-  border-radius: 999px;
-  border: 1px solid var(--border);
-  color: var(--text-muted);
-  font-size: 0.72em;
-  font-weight: 600;
-  font-style: normal;
-  font-variant-numeric: normal;
-  letter-spacing: 0;
-  line-height: 1.4;
-  text-decoration: none;
   cursor: help;
-  vertical-align: 0.12em;
-}
-
-.token-hint:hover {
-  color: var(--text-secondary);
-  border-color: var(--text-muted);
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
 }
 
 .metric-breakdown {

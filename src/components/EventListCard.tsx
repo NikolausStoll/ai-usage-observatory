@@ -5,7 +5,7 @@ import { ModelLabel } from "./ModelLabel.js";
 import { formatArtifactHint } from "./ArtifactHint.js";
 import { formatDateTimeDe, formatDateTimeShortDe } from "../lib/format-date.js";
 import { formatDurationMs, formatDurationPrecise } from "../lib/format-duration.js";
-import { TokenHint, reasoningTokenHint } from "./TokenHint.js";
+import { TokenHint, cacheWriteTokenHint, outputTokenHint } from "./TokenHint.js";
 
 export interface EventListCardData {
   eventId: string;
@@ -45,7 +45,8 @@ export function EventListCard({ event }: { event: EventListCardData }) {
     event.cachedInputTokens != null ||
     event.outputTokens != null;
   const searchCalls = event.webSearchCalls;
-  const reasoningHint = reasoningTokenHint(event.reasoningTokens);
+  const writeHint = cacheWriteTokenHint(event.cacheWriteTokens);
+  const outHint = outputTokenHint(event.reasoningTokens, event.cachedInputTokens);
 
   const subjectLabel =
     event.subjectLabel != null && event.subjectLabel.trim() !== ""
@@ -121,24 +122,21 @@ export function EventListCard({ event }: { event: EventListCardData }) {
         {hasTokens || (searchCalls != null && searchCalls > 0) ? (
           <div
             className="event-card__tokens num"
-            title="Input · Cached · Cache write · Output · Web searches"
+            title="Input · Output · Web searches"
           >
             {hasTokens ? (
               <>
-                <span>{fmtTok(event.inputTokens)} in</span>
+                {writeHint ? (
+                  <TokenHint title={writeHint}>{fmtTok(event.inputTokens)} in</TokenHint>
+                ) : (
+                  <span>{fmtTok(event.inputTokens)} in</span>
+                )}
                 <span className="event-card__sep">·</span>
-                <span>{fmtTok(event.cachedInputTokens)} cached</span>
-                {event.cacheWriteTokens != null && event.cacheWriteTokens > 0 ? (
-                  <>
-                    <span className="event-card__sep">·</span>
-                    <span>{fmtTok(event.cacheWriteTokens)} write</span>
-                  </>
-                ) : null}
-                <span className="event-card__sep">·</span>
-                <span>
-                  {fmtTok(event.outputTokens)} out
-                  {reasoningHint ? <TokenHint title={reasoningHint} /> : null}
-                </span>
+                {outHint ? (
+                  <TokenHint title={outHint}>{fmtTok(event.outputTokens)} out</TokenHint>
+                ) : (
+                  <span>{fmtTok(event.outputTokens)} out</span>
+                )}
               </>
             ) : (
               <span className="text-muted">No tokens</span>

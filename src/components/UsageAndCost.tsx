@@ -1,5 +1,4 @@
 import { formatCostCents, formatCostPrecise } from "../lib/format-cost.js";
-import { TokenHint, reasoningTokenHint } from "./TokenHint.js";
 
 interface UsageAndCostProps {
   inputTokens: number | null;
@@ -26,11 +25,24 @@ type Row = {
   label: string;
   amount: number | null;
   amountSuffix?: string;
-  amountHint?: string | null;
   cost: string | null;
   total?: boolean;
+  nested?: boolean;
   costDash?: boolean;
 };
+
+/** Uncached prompt tokens billed at input price (writes subtracted only when priced separately). */
+function uncachedInputTokens(
+  inputTokens: number | null,
+  cachedInputTokens: number | null,
+  cacheWriteTokens: number | null,
+  cacheWriteCost: string | null
+): number | null {
+  if (inputTokens == null) return null;
+  const cached = cachedInputTokens ?? 0;
+  const writes = cacheWriteCost != null ? (cacheWriteTokens ?? 0) : 0;
+  return Math.max(inputTokens - cached - writes, 0);
+}
 
 export function UsageAndCost({
   inputTokens,
@@ -48,14 +60,26 @@ export function UsageAndCost({
   totalCost,
 }: UsageAndCostProps) {
   const rows: Row[] = [
-    { label: "Input", amount: inputTokens, cost: inputCost },
-    { label: "Cached", amount: cachedInputTokens, cost: cachedInputCost },
-    { label: "Cache write", amount: cacheWriteTokens, cost: cacheWriteCost },
     {
-      label: "Output",
-      amount: outputTokens,
-      amountHint: reasoningTokenHint(reasoningTokens),
-      cost: outputCost,
+      label: "Input",
+      amount: uncachedInputTokens(inputTokens, cachedInputTokens, cacheWriteTokens, cacheWriteCost),
+      cost: inputCost,
+    },
+    {
+      label: "Cache write",
+      amount: cacheWriteTokens,
+      cost: cacheWriteCost,
+      nested: true,
+      costDash: cacheWriteCost == null,
+    },
+    { label: "Cached", amount: cachedInputTokens, cost: cachedInputCost, nested: true },
+    { label: "Output", amount: outputTokens, cost: outputCost },
+    {
+      label: "Reasoning",
+      amount: reasoningTokens,
+      cost: null,
+      nested: true,
+      costDash: true,
     },
     {
       label: "Web search",
@@ -84,7 +108,7 @@ export function UsageAndCost({
         {rows.map((row) => (
           <div
             key={row.label}
-            className={`usage-cost-table__row${row.total ? " usage-cost-table__row--total" : ""}`}
+            className={`usage-cost-table__row${row.total ? " usage-cost-table__row--total" : ""}${row.nested ? " usage-cost-table__row--nested" : ""}`}
             role="row"
           >
             <span className="usage-cost-table__cell usage-cost-table__cell--type" role="cell">
@@ -95,7 +119,6 @@ export function UsageAndCost({
               role="cell"
             >
               {fmtTokens(row.amount)}
-              {row.amountHint ? <TokenHint title={row.amountHint} /> : null}
               {row.amountSuffix ? (
                 <span className="text-muted" style={{ fontWeight: 400 }}>
                   {row.amountSuffix}

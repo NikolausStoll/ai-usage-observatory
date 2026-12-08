@@ -30,7 +30,7 @@ import {
 import { formatArtifactHint } from "../../components/ArtifactHint.js";
 import { formatDateTimeDe, formatDateTimeShortDe } from "../../lib/format-date.js";
 import { formatDurationMs, formatDurationPrecise } from "../../lib/format-duration.js";
-import { TokenHint, reasoningTokenHint } from "../../components/TokenHint.js";
+import { TokenHint, cacheWriteTokenHint, outputTokenHint } from "../../components/TokenHint.js";
 
 const PAGE_SIZE_PRESETS = [50, 100, 250, 500, 1000] as const;
 
@@ -325,29 +325,25 @@ function EventsPage() {
       header: () => (
         <SortHeader label="In" column="inputTokens" sortBy={sortBy} sortDir={sortDir} onSort={onSort} />
       ),
-      cell: (info) => fmtTokens(info.getValue()),
+      cell: (info) => {
+        const hint = cacheWriteTokenHint(info.row.original.cacheWriteTokens);
+        const value = fmtTokens(info.getValue());
+        return hint ? <TokenHint title={hint}>{value}</TokenHint> : value;
+      },
       size: 78,
       meta: { align: "right" },
-    }),
-    columnHelper.accessor("cachedInputTokens", {
-      header: () => (
-        <SortHeader label="Cached" column="cachedInputTokens" sortBy={sortBy} sortDir={sortDir} onSort={onSort} />
-      ),
-      cell: (info) => fmtTokens(info.getValue()),
-      size: 78,
     }),
     columnHelper.accessor("outputTokens", {
       header: () => (
         <SortHeader label="Out" column="outputTokens" sortBy={sortBy} sortDir={sortDir} onSort={onSort} />
       ),
       cell: (info) => {
-        const hint = reasoningTokenHint(info.row.original.reasoningTokens);
-        return (
-          <>
-            {fmtTokens(info.getValue())}
-            {hint ? <TokenHint title={hint} /> : null}
-          </>
+        const hint = outputTokenHint(
+          info.row.original.reasoningTokens,
+          info.row.original.cachedInputTokens
         );
+        const value = fmtTokens(info.getValue());
+        return hint ? <TokenHint title={hint}>{value}</TokenHint> : value;
       },
       size: 78,
     }),
@@ -429,7 +425,6 @@ function EventsPage() {
   const totalPages = Math.ceil(result.total / result.pageSize);
   const numericCols = new Set([
     "inputTokens",
-    "cachedInputTokens",
     "outputTokens",
     "webSearchCalls",
     "totalCost",
