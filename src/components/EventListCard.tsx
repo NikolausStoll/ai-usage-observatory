@@ -5,7 +5,7 @@ import { ModelLabel } from "./ModelLabel.js";
 import { formatArtifactHint } from "./ArtifactHint.js";
 import { formatDateTimeDe, formatDateTimeShortDe } from "../lib/format-date.js";
 import { formatDurationMs, formatDurationPrecise } from "../lib/format-duration.js";
-import { TokenHint, cacheWriteTokenHint, outputTokenHint } from "./TokenHint.js";
+import { TokenHint, inputTokenHintRows, outputTokenHintRows } from "./TokenHint.js";
 
 export interface EventListCardData {
   eventId: string;
@@ -45,8 +45,12 @@ export function EventListCard({ event }: { event: EventListCardData }) {
     event.cachedInputTokens != null ||
     event.outputTokens != null;
   const searchCalls = event.webSearchCalls;
-  const writeHint = cacheWriteTokenHint(event.cacheWriteTokens);
-  const outHint = outputTokenHint(event.reasoningTokens, event.cachedInputTokens);
+  const inRows = inputTokenHintRows(
+    event.inputTokens,
+    event.cacheWriteTokens,
+    event.cachedInputTokens
+  );
+  const outRows = outputTokenHintRows(event.outputTokens, event.reasoningTokens);
 
   const subjectLabel =
     event.subjectLabel != null && event.subjectLabel.trim() !== ""
@@ -126,14 +130,14 @@ export function EventListCard({ event }: { event: EventListCardData }) {
           >
             {hasTokens ? (
               <>
-                {writeHint ? (
-                  <TokenHint title={writeHint}>{fmtTok(event.inputTokens)} in</TokenHint>
+                {inRows ? (
+                  <TokenHint rows={inRows}>{fmtTok(event.inputTokens)} in</TokenHint>
                 ) : (
                   <span>{fmtTok(event.inputTokens)} in</span>
                 )}
                 <span className="event-card__sep">·</span>
-                {outHint ? (
-                  <TokenHint title={outHint}>{fmtTok(event.outputTokens)} out</TokenHint>
+                {outRows ? (
+                  <TokenHint rows={outRows}>{fmtTok(event.outputTokens)} out</TokenHint>
                 ) : (
                   <span>{fmtTok(event.outputTokens)} out</span>
                 )}

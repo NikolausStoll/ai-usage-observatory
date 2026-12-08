@@ -30,7 +30,7 @@ import {
 import { formatArtifactHint } from "../../components/ArtifactHint.js";
 import { formatDateTimeDe, formatDateTimeShortDe } from "../../lib/format-date.js";
 import { formatDurationMs, formatDurationPrecise } from "../../lib/format-duration.js";
-import { TokenHint, cacheWriteTokenHint, outputTokenHint } from "../../components/TokenHint.js";
+import { TokenHint, inputTokenHintRows, outputTokenHintRows } from "../../components/TokenHint.js";
 
 const PAGE_SIZE_PRESETS = [50, 100, 250, 500, 1000] as const;
 
@@ -326,9 +326,13 @@ function EventsPage() {
         <SortHeader label="In" column="inputTokens" sortBy={sortBy} sortDir={sortDir} onSort={onSort} />
       ),
       cell: (info) => {
-        const hint = cacheWriteTokenHint(info.row.original.cacheWriteTokens);
+        const rows = inputTokenHintRows(
+          info.getValue(),
+          info.row.original.cacheWriteTokens,
+          info.row.original.cachedInputTokens
+        );
         const value = fmtTokens(info.getValue());
-        return hint ? <TokenHint title={hint}>{value}</TokenHint> : value;
+        return rows ? <TokenHint rows={rows}>{value}</TokenHint> : value;
       },
       size: 78,
       meta: { align: "right" },
@@ -338,12 +342,9 @@ function EventsPage() {
         <SortHeader label="Out" column="outputTokens" sortBy={sortBy} sortDir={sortDir} onSort={onSort} />
       ),
       cell: (info) => {
-        const hint = outputTokenHint(
-          info.row.original.reasoningTokens,
-          info.row.original.cachedInputTokens
-        );
+        const rows = outputTokenHintRows(info.getValue(), info.row.original.reasoningTokens);
         const value = fmtTokens(info.getValue());
-        return hint ? <TokenHint title={hint}>{value}</TokenHint> : value;
+        return rows ? <TokenHint rows={rows}>{value}</TokenHint> : value;
       },
       size: 78,
     }),
